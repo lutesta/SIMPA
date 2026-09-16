@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import {
+  sampleTrajectory,
+  stateAt,
+  stateFromTrajectory,
+  type KinematicsParameters,
+} from "./model";
+
+const parameters: KinematicsParameters = {
+  x0: 2,
+  v0: 3,
+  a: -1,
+  duration: 10,
+  timeScale: 1,
+};
+
+describe("cinématique 1D à accélération constante", () => {
+  it("retrouve exactement les conditions initiales", () => {
+    expect(stateAt(0, parameters)).toEqual({ t: 0, x: 2, v: 3, a: -1 });
+  });
+
+  it("applique x=x0+v0t+1/2at² et v=v0+at", () => {
+    const state = stateAt(4, parameters);
+    expect(state.x).toBeCloseTo(6, 12);
+    expect(state.v).toBeCloseTo(-1, 12);
+    expect(state.a).toBe(-1);
+  });
+
+  it("échantillonne les deux extrémités de l'intervalle", () => {
+    const samples = sampleTrajectory(parameters, 11);
+    expect(samples).toHaveLength(11);
+    expect(samples[0]?.t).toBe(0);
+    expect(samples.at(-1)?.t).toBe(10);
+  });
+
+  it("intègre une accélération variable a(t)=2t", () => {
+    const variableParameters = { ...parameters, x0: 0, v0: 0, duration: 3 };
+    const samples = sampleTrajectory(variableParameters, 121, (time) => 2 * time);
+    const finalState = samples.at(-1);
+    expect(finalState?.a).toBeCloseTo(6, 10);
+    expect(finalState?.v).toBeCloseTo(9, 7);
+    expect(finalState?.x).toBeCloseTo(9, 7);
+  });
+
+  it("interpole l’état courant dans une trajectoire calculée", () => {
+    const samples = sampleTrajectory(parameters, 101, (time) => 2 * time);
+    const state = stateFromTrajectory(samples, 2.55, (time) => 2 * time);
+    expect(state.t).toBe(2.55);
+    expect(state.a).toBeCloseTo(5.1, 12);
+  });
+});
