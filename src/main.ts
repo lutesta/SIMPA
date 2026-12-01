@@ -1,7 +1,7 @@
 import "./styles.css";
 import { AnimationClock } from "./core/animation-clock";
 import { registerWebMcpTools } from "./core/webmcp";
-import { DEFAULT_SIMULATION_VIEW, hashForView, viewFromHash, type SimulationView } from "./core/simulation-route";
+import { DEFAULT_SIMULATION_VIEW, hashForView, routeFromHash, type SimulationRoute, type SimulationView } from "./core/simulation-route";
 import { coordinateExplorerMarkup, initCoordinateExplorer } from "./simulations/coordinates/explorer";
 import { initRelativeMotion, relativeMotionMarkup } from "./simulations/relative-motion/explorer";
 import {
@@ -184,7 +184,14 @@ const relativeMotionView = requiredElement<HTMLElement>("#relative-motion-view")
 const showKinematicsButton = requiredElement<HTMLButtonElement>("#show-kinematics");
 const showCoordinatesButton = requiredElement<HTMLButtonElement>("#show-coordinates");
 const showRelativeMotionButton = requiredElement<HTMLButtonElement>("#show-relative-motion");
-const relativeMotionController = initRelativeMotion(relativeMotionView);
+// Changer d’onglet ou de scénario met à jour la sous-ancre (#coordinates-polar…) si la vue est affichée.
+const replaceHash = (view: SimulationView, subview: string | null): void => {
+  const hash = hashForView(view, subview);
+  if (location.hash !== hash) history.replaceState(null, "", hash);
+};
+const relativeMotionController = initRelativeMotion(relativeMotionView, {
+  onScenarioChange: (id) => { if (!relativeMotionView.hidden) replaceHash("relative-motion", id); },
+});
 
 function showSimulation(view: SimulationView): void {
   const showsKinematics = view === "kinematics";
@@ -205,16 +212,31 @@ function showSimulation(view: SimulationView): void {
   window.requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
 }
 
+// Onglet ou scénario affiché dans une vue, pour écrire l’ancre complète.
+function currentSubview(view: SimulationView): string | null {
+  if (view === "coordinates") return coordinateController.activeSystem();
+  if (view === "relative-motion") return relativeMotionController.activeScenario();
+  return null;
+}
+
 // L’ancre garde l’URL partageable ; replaceState évite d’empiler une entrée d’historique par clic.
 function selectSimulation(view: SimulationView): void {
-  if (viewFromHash(location.hash) !== view) history.replaceState(null, "", hashForView(view));
+  if (routeFromHash(location.hash)?.view !== view) replaceHash(view, currentSubview(view));
   showSimulation(view);
+}
+
+function applyRoute(route: SimulationRoute): void {
+  if (route.subview && route.view === "coordinates") coordinateController.selectSystem(route.subview);
+  if (route.subview && route.view === "relative-motion") relativeMotionController.selectScenario(route.subview);
+  showSimulation(route.view);
 }
 
 showKinematicsButton.addEventListener("click", () => selectSimulation("kinematics"));
 showCoordinatesButton.addEventListener("click", () => selectSimulation("coordinates"));
 showRelativeMotionButton.addEventListener("click", () => selectSimulation("relative-motion"));
-initCoordinateExplorer(coordinatesView);
+const coordinateController = initCoordinateExplorer(coordinatesView, {
+  onSystemChange: (id) => { if (!coordinatesView.hidden) replaceHash("coordinates", id); },
+});
 // Les canevas dessinent les symboles avec la police des formules : on les redessine une fois celle-ci chargée.
 void document.fonts?.ready.then(() => window.dispatchEvent(new Event("resize")));
 
@@ -524,8 +546,8 @@ requestAnimationFrame(animate);
 
 // Vue initiale lue dans l’ancre (QR codes du polycopié), puis suivi des changements d’ancre.
 // Appelé en fin de fichier : showSimulation utilise l’horloge de la cinématique, déclarée plus haut.
-showSimulation(viewFromHash(location.hash) ?? DEFAULT_SIMULATION_VIEW);
+applyRoute(routeFromHash(location.hash) ?? { view: DEFAULT_SIMULATION_VIEW, subview: null });
 window.addEventListener("hashchange", () => {
-  const view = viewFromHash(location.hash);
-  if (view) showSimulation(view);
+  const route = routeFromHash(location.hash);
+  if (route) applyRoute(route);
 });

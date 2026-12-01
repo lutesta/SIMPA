@@ -460,9 +460,17 @@ class RelativeMotionCanvas {
 export interface RelativeMotionController {
   pause: () => void;
   resize: () => void;
+  /** Charge le scénario demandé (sans notifier `onScenarioChange`) ; ignoré s’il est déjà affiché. */
+  selectScenario: (id: string) => void;
+  activeScenario: () => string;
 }
 
-export function initRelativeMotion(root: HTMLElement): RelativeMotionController {
+export interface RelativeMotionOptions {
+  /** Appelé quand l’utilisateur choisit un autre scénario. */
+  onScenarioChange?: (id: string) => void;
+}
+
+export function initRelativeMotion(root: HTMLElement, options: RelativeMotionOptions = {}): RelativeMotionController {
   const required = <T extends Element>(selector: string): T => {
     const element = root.querySelector<T>(selector);
     if (!element) throw new Error(`Élément du mouvement relatif introuvable : ${selector}`);
@@ -674,7 +682,10 @@ export function initRelativeMotion(root: HTMLElement): RelativeMotionController 
     render();
   }
 
-  scenarioSelect.addEventListener("change", () => setScenario(scenarioSelect.value));
+  scenarioSelect.addEventListener("change", () => {
+    setScenario(scenarioSelect.value);
+    options.onScenarioChange?.(scenario.id);
+  });
   required<HTMLButtonElement>("#relative-reset-scenario").addEventListener("click", () => setScenario(scenario.id));
   playButton.addEventListener("click", togglePlay);
   required<HTMLButtonElement>("#relative-step-back").addEventListener("click", () => { running = false; syncPlayButton(); setTime(time - 0.05); });
@@ -739,5 +750,10 @@ export function initRelativeMotion(root: HTMLElement): RelativeMotionController 
   return {
     pause() { running = false; previousTimestamp = null; syncPlayButton(); },
     resize() { render(); },
+    selectScenario(id) {
+      if (id === scenario.id || !RELATIVE_MOTION_SCENARIOS.some((candidate) => candidate.id === id)) return;
+      setScenario(id);
+    },
+    activeScenario: () => scenario.id,
   };
 }

@@ -9,8 +9,21 @@ import {
   sphericalToCartesian,
   type Vector3,
 } from "./model";
+import type { COORDINATE_SYSTEM_IDS } from "../../core/simulation-route";
 
-type CoordinateSystemId = "cartesian" | "polar" | "cylindrical" | "spherical" | "frenet";
+// Les ids servent aussi de sous-ancres d’URL (#coordinates-<id>) : ne pas les renommer.
+export type CoordinateSystemId = (typeof COORDINATE_SYSTEM_IDS)[number];
+
+export interface CoordinateExplorerController {
+  /** Affiche l’onglet demandé (sans notifier `onSystemChange`). */
+  selectSystem: (id: string) => void;
+  activeSystem: () => CoordinateSystemId;
+}
+
+export interface CoordinateExplorerOptions {
+  /** Appelé quand l’utilisateur change d’onglet. */
+  onSystemChange?: (id: CoordinateSystemId) => void;
+}
 
 interface CoordinateParameter {
   key: string;
@@ -842,7 +855,7 @@ class CoordinateCanvas {
   }
 }
 
-export function initCoordinateExplorer(root: HTMLElement): void {
+export function initCoordinateExplorer(root: HTMLElement, options: CoordinateExplorerOptions = {}): CoordinateExplorerController {
   const required = <T extends Element>(selector: string): T => {
     const element = root.querySelector<T>(selector);
     if (!element) throw new Error(`Élément introuvable: ${selector}`);
@@ -939,6 +952,7 @@ export function initCoordinateExplorer(root: HTMLElement): void {
     button.addEventListener("click", () => {
       activeSystem = button.dataset.coordinateSystem as CoordinateSystemId;
       renderSystem();
+      options.onSystemChange?.(activeSystem);
     });
     button.addEventListener("keydown", (event) => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
@@ -949,6 +963,7 @@ export function initCoordinateExplorer(root: HTMLElement): void {
       if (!next) return;
       activeSystem = next.id;
       renderSystem();
+      options.onSystemChange?.(activeSystem);
       required<HTMLButtonElement>(`#coordinate-tab-${activeSystem}`).focus();
     });
   });
@@ -971,4 +986,13 @@ export function initCoordinateExplorer(root: HTMLElement): void {
   }).observe(required<HTMLElement>(".coordinate-visual-card"));
 
   renderSystem();
+
+  return {
+    selectSystem(id) {
+      if (id === activeSystem || !systemById.has(id as CoordinateSystemId)) return;
+      activeSystem = id as CoordinateSystemId;
+      renderSystem();
+    },
+    activeSystem: () => activeSystem,
+  };
 }
