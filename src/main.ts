@@ -2,6 +2,7 @@ import "./styles.css";
 import { AnimationClock } from "./core/animation-clock";
 import { registerWebMcpTools } from "./core/webmcp";
 import { DEFAULT_SIMULATION_VIEW, hashForView, routeFromHash, type SimulationRoute, type SimulationView } from "./core/simulation-route";
+import { homeMarkup } from "./home/home";
 import { coordinateExplorerMarkup, initCoordinateExplorer } from "./simulations/coordinates/explorer";
 import { initRelativeMotion, relativeMotionMarkup } from "./simulations/relative-motion/explorer";
 import { initOscillators, oscillatorsMarkup } from "./simulations/oscillators/explorer";
@@ -51,15 +52,16 @@ if (!app) throw new Error("Élément #app introuvable");
 app.innerHTML = `
   <div class="application-frame">
     <nav class="simulation-switcher" aria-label="Choisir une simulation">
-      <div class="simulation-switcher__brand"><span aria-hidden="true"></span><strong>PH · MÉCANIQUE</strong></div>
+      <button id="show-home" class="simulation-switcher__brand" type="button" aria-label="SIMPA · Mécanique, page d’accueil"><span aria-hidden="true"></span><strong>SIMPA · MÉCANIQUE</strong></button>
       <div class="simulation-switcher__options" role="group" aria-label="Simulations disponibles">
-        <button id="show-kinematics" type="button" aria-pressed="true"><small>01</small><span>Cinématique 1D</span></button>
+        <button id="show-kinematics" type="button" aria-pressed="false"><small>01</small><span>Cinématique 1D</span></button>
         <button id="show-coordinates" type="button" aria-pressed="false"><small>02</small><span>Systèmes de coordonnées</span></button>
         <button id="show-relative-motion" type="button" aria-pressed="false"><small>03</small><span>Mouvement relatif</span></button>
         <button id="show-oscillators" type="button" aria-pressed="false"><small>04</small><span>Oscillateurs</span></button>
       </div>
     </nav>
-  <main id="kinematics-view" class="shell">
+  ${homeMarkup()}
+  <main id="kinematics-view" class="shell" hidden>
     <header class="topbar">
       <div class="course-mark" aria-label="Simulations de mécanique">
         <span class="course-mark__signal" aria-hidden="true"></span>
@@ -181,6 +183,8 @@ const requiredElement = <T extends Element>(selector: string): T => {
   return element;
 };
 
+const homeView = requiredElement<HTMLElement>("#home-view");
+const showHomeButton = requiredElement<HTMLButtonElement>("#show-home");
 const kinematicsView = requiredElement<HTMLElement>("#kinematics-view");
 const coordinatesView = requiredElement<HTMLElement>("#coordinates-view");
 const relativeMotionView = requiredElement<HTMLElement>("#relative-motion-view");
@@ -190,9 +194,10 @@ const showCoordinatesButton = requiredElement<HTMLButtonElement>("#show-coordina
 const showRelativeMotionButton = requiredElement<HTMLButtonElement>("#show-relative-motion");
 const showOscillatorsButton = requiredElement<HTMLButtonElement>("#show-oscillators");
 // Changer d’onglet ou de scénario met à jour la sous-ancre (#coordinates-polar…) si la vue est affichée.
+// L’accueil s’affiche sans ancre : l’adresse racine reste celle du site.
 const replaceHash = (view: SimulationView, subview: string | null): void => {
-  const hash = hashForView(view, subview);
-  if (location.hash !== hash) history.replaceState(null, "", hash);
+  const hash = view === "home" ? "" : hashForView(view, subview);
+  if (location.hash !== hash) history.replaceState(null, "", hash || location.pathname + location.search);
 };
 const relativeMotionController = initRelativeMotion(relativeMotionView, {
   onScenarioChange: (id) => { if (!relativeMotionView.hidden) replaceHash("relative-motion", id); },
@@ -202,14 +207,17 @@ const oscillatorsController = initOscillators(oscillatorsView, {
 });
 
 function showSimulation(view: SimulationView): void {
+  const showsHome = view === "home";
   const showsKinematics = view === "kinematics";
   const showsCoordinates = view === "coordinates";
   const showsRelativeMotion = view === "relative-motion";
   const showsOscillators = view === "oscillators";
+  homeView.hidden = !showsHome;
   kinematicsView.hidden = !showsKinematics;
   coordinatesView.hidden = !showsCoordinates;
   relativeMotionView.hidden = !showsRelativeMotion;
   oscillatorsView.hidden = !showsOscillators;
+  showHomeButton.setAttribute("aria-current", String(showsHome));
   showKinematicsButton.setAttribute("aria-pressed", String(showsKinematics));
   showCoordinatesButton.setAttribute("aria-pressed", String(showsCoordinates));
   showRelativeMotionButton.setAttribute("aria-pressed", String(showsRelativeMotion));
@@ -222,6 +230,7 @@ function showSimulation(view: SimulationView): void {
   else relativeMotionController.resize();
   if (!showsOscillators) oscillatorsController.pause();
   else oscillatorsController.resize();
+  if (showsHome) window.scrollTo(0, 0);
   window.requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
 }
 
@@ -235,7 +244,7 @@ function currentSubview(view: SimulationView): string | null {
 
 // L’ancre garde l’URL partageable ; replaceState évite d’empiler une entrée d’historique par clic.
 function selectSimulation(view: SimulationView): void {
-  if (routeFromHash(location.hash)?.view !== view) replaceHash(view, currentSubview(view));
+  if (view === "home" || routeFromHash(location.hash)?.view !== view) replaceHash(view, currentSubview(view));
   showSimulation(view);
 }
 
@@ -246,6 +255,7 @@ function applyRoute(route: SimulationRoute): void {
   showSimulation(route.view);
 }
 
+showHomeButton.addEventListener("click", () => selectSimulation("home"));
 showKinematicsButton.addEventListener("click", () => selectSimulation("kinematics"));
 showCoordinatesButton.addEventListener("click", () => selectSimulation("coordinates"));
 showRelativeMotionButton.addEventListener("click", () => selectSimulation("relative-motion"));
@@ -562,8 +572,11 @@ requestAnimationFrame(animate);
 
 // Vue initiale lue dans l’ancre (QR codes du polycopié), puis suivi des changements d’ancre.
 // Appelé en fin de fichier : showSimulation utilise l’horloge de la cinématique, déclarée plus haut.
-applyRoute(routeFromHash(location.hash) ?? { view: DEFAULT_SIMULATION_VIEW, subview: null });
+// Sans ancre (ou avec l’ancre vide laissée par le bouton « précédent »), on revient à l’accueil.
+const routeFromLocation = (): SimulationRoute | null =>
+  routeFromHash(location.hash) ?? (location.hash.length <= 1 ? { view: DEFAULT_SIMULATION_VIEW, subview: null } : null);
+applyRoute(routeFromLocation() ?? { view: DEFAULT_SIMULATION_VIEW, subview: null });
 window.addEventListener("hashchange", () => {
-  const route = routeFromHash(location.hash);
+  const route = routeFromLocation();
   if (route) applyRoute(route);
 });

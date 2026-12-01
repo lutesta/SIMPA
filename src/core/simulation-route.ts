@@ -1,11 +1,12 @@
 // Ancres d’URL qui sélectionnent une simulation (https://…/SIMPA/#coordinates)
 // et, le cas échéant, un onglet ou un scénario (https://…/SIMPA/#coordinates-polar).
 // Ces noms sont imprimés dans les QR codes du polycopié : ne jamais les renommer ni les supprimer.
-export const SIMULATION_VIEWS = ["kinematics", "coordinates", "relative-motion", "oscillators"] as const;
+// `home` est la page d’accueil, affichée aussi quand l’URL n’a pas d’ancre.
+export const SIMULATION_VIEWS = ["home", "kinematics", "coordinates", "relative-motion", "oscillators"] as const;
 
 export type SimulationView = (typeof SIMULATION_VIEWS)[number];
 
-export const DEFAULT_SIMULATION_VIEW: SimulationView = "kinematics";
+export const DEFAULT_SIMULATION_VIEW: SimulationView = "home";
 
 /** Onglets de la vue « coordonnées » (sous-ancres `#coordinates-<id>`). */
 export const COORDINATE_SYSTEM_IDS = ["cartesian", "polar", "cylindrical", "spherical", "frenet"] as const;
@@ -34,6 +35,7 @@ export const OSCILLATOR_EXAMPLE_IDS = [
 
 /** Sous-vues (onglets, scénarios) accessibles par une ancre `#<vue>-<id>`. */
 export const SIMULATION_SUBVIEWS: Record<SimulationView, readonly string[]> = {
+  home: [],
   kinematics: [],
   coordinates: COORDINATE_SYSTEM_IDS,
   "relative-motion": RELATIVE_MOTION_SCENARIO_IDS,

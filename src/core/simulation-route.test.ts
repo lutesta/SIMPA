@@ -4,6 +4,7 @@ import { OSCILLATOR_PRESETS } from "../simulations/oscillators/model";
 import { OSCILLATOR_TABS } from "../simulations/oscillators/explorer";
 import {
   COORDINATE_SYSTEM_IDS,
+  DEFAULT_SIMULATION_VIEW,
   OSCILLATOR_EXAMPLE_IDS,
   OSCILLATOR_TAB_IDS,
   RELATIVE_MOTION_SCENARIO_IDS,
@@ -21,6 +22,11 @@ describe("ancres d’URL des simulations", () => {
     expect(viewFromHash("#relative-motion")).toBe("relative-motion");
     expect(routeFromHash("#relative-motion")).toEqual({ view: "relative-motion", subview: null });
     expect(routeFromHash("#oscillators")).toEqual({ view: "oscillators", subview: null });
+  });
+
+  it("ouvre la page d’accueil par défaut ou avec #home", () => {
+    expect(DEFAULT_SIMULATION_VIEW).toBe("home");
+    expect(routeFromHash("#home")).toEqual({ view: "home", subview: null });
   });
 
   it("tolère l’absence de # et les majuscules", () => {
