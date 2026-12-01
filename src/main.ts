@@ -1,6 +1,7 @@
 import "./styles.css";
 import { AnimationClock } from "./core/animation-clock";
 import { registerWebMcpTools } from "./core/webmcp";
+import { DEFAULT_SIMULATION_VIEW, hashForView, viewFromHash, type SimulationView } from "./core/simulation-route";
 import { coordinateExplorerMarkup, initCoordinateExplorer } from "./simulations/coordinates/explorer";
 import { initRelativeMotion, relativeMotionMarkup } from "./simulations/relative-motion/explorer";
 import {
@@ -185,7 +186,7 @@ const showCoordinatesButton = requiredElement<HTMLButtonElement>("#show-coordina
 const showRelativeMotionButton = requiredElement<HTMLButtonElement>("#show-relative-motion");
 const relativeMotionController = initRelativeMotion(relativeMotionView);
 
-function showSimulation(view: "kinematics" | "coordinates" | "relative-motion"): void {
+function showSimulation(view: SimulationView): void {
   const showsKinematics = view === "kinematics";
   const showsCoordinates = view === "coordinates";
   const showsRelativeMotion = view === "relative-motion";
@@ -204,9 +205,15 @@ function showSimulation(view: "kinematics" | "coordinates" | "relative-motion"):
   window.requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
 }
 
-showKinematicsButton.addEventListener("click", () => showSimulation("kinematics"));
-showCoordinatesButton.addEventListener("click", () => showSimulation("coordinates"));
-showRelativeMotionButton.addEventListener("click", () => showSimulation("relative-motion"));
+// L’ancre garde l’URL partageable ; replaceState évite d’empiler une entrée d’historique par clic.
+function selectSimulation(view: SimulationView): void {
+  if (viewFromHash(location.hash) !== view) history.replaceState(null, "", hashForView(view));
+  showSimulation(view);
+}
+
+showKinematicsButton.addEventListener("click", () => selectSimulation("kinematics"));
+showCoordinatesButton.addEventListener("click", () => selectSimulation("coordinates"));
+showRelativeMotionButton.addEventListener("click", () => selectSimulation("relative-motion"));
 initCoordinateExplorer(coordinatesView);
 // Les canevas dessinent les symboles avec la police des formules : on les redessine une fois celle-ci chargée.
 void document.fonts?.ready.then(() => window.dispatchEvent(new Event("resize")));
@@ -514,3 +521,11 @@ registerWebMcpTools({
 syncAccelerationControls();
 render();
 requestAnimationFrame(animate);
+
+// Vue initiale lue dans l’ancre (QR codes du polycopié), puis suivi des changements d’ancre.
+// Appelé en fin de fichier : showSimulation utilise l’horloge de la cinématique, déclarée plus haut.
+showSimulation(viewFromHash(location.hash) ?? DEFAULT_SIMULATION_VIEW);
+window.addEventListener("hashchange", () => {
+  const view = viewFromHash(location.hash);
+  if (view) showSimulation(view);
+});

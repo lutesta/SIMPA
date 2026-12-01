@@ -65,13 +65,14 @@ Pour contrôler la physique, s’appuyer sur les skills `meta-discipline-physics
 1. `explorer.ts` : exporter `<nom>Markup()` (un `<main id="<nom>-view" class="shell shell--<nom>" hidden>`) et `init<Nom>(root)` qui renvoie `{ pause, resize }` si la vue s’anime. Reprendre la structure des vues existantes : en-tête (`course-mark`, `eyebrow`, `h1`, intro), panneau « Régler », canevas, panneau qui relie aux équations.
 2. Réutiliser `src/ui/line-chart.ts`, `src/ui/motion-track.ts` et `src/core/animation-clock.ts`.
 3. Dans `src/main.ts` : bouton numéroté suivant dans `simulation-switcher`, ajout au markup, au type et à la logique de `showSimulation` (masquer, mettre en pause, `resize`).
+   Ajouter l’ancre de la simulation à `SIMULATION_VIEWS` dans `src/core/simulation-route.ts` (obligatoire) et vérifier que `https://…/SIMPA/#<ancre>` ouvre bien la vue. Indiquer l’ancre à l’utilisateur pour qu’il place le QR code dans le polycopié avec `\qrsimpa[<ancre>]{<titre>}`. Ne jamais renommer une ancre existante.
 4. `src/styles.css` : classes préfixées par le nom de la simulation, mise en page valable à 375 px de large.
 5. Afficher dans la vue la référence au cours (ex. « Polycopié · chapitre 6, Oscillateur amorti »).
 6. Mettre à jour la liste des simulations et l’arborescence du `README.md`.
 
 ## Étape 5 — Vérification
 
-1. `pnpm test`, `pnpm exec tsc --noEmit`, `pnpm build`.
+1. `pnpm test`, `pnpm exec tsc --noEmit`, `pnpm build`, puis tester l’ancre `#<ancre>` dans le navigateur.
 2. Lancer `simpa-dev` (`.claude/launch.json`) dans le navigateur intégré : parcourir chaque scénario, vérifier vecteurs, sens de rotation, unités, curseurs aux bornes, puis la largeur mobile.
 3. Relire chaque libellé et chaque formule affichée face au polycopié.
 4. Résumer à l’utilisateur ce qui est vérifié, ce qui ne l’est pas, et les écarts éventuels avec le polycopié. Ne pas commiter sans demande.
