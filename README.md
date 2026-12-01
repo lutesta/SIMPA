@@ -58,14 +58,8 @@ src/
 
 Une future simulation peut être ajoutée dans `src/simulations/` en conservant les briques communes de `src/core/` et `src/ui/`.
 
-## Publier sur GitLab Pages
+## Publier sur GitHub Pages
 
-Le fichier `.gitlab-ci.yml` vérifie, construit et publie automatiquement l’application à chaque modification de la branche principale. La configuration Vite utilise des chemins relatifs afin de fonctionner aussi bien sur un domaine GitLab Pages unique que sous un chemin comme `/simpa/`.
+Le workflow `.github/workflows/deploy.yml` construit et publie automatiquement l’application à chaque envoi sur la branche `main`. La configuration Vite utilise des chemins relatifs : le site fonctionne ainsi sous un sous-chemin comme `/simpa/`.
 
-1. Créer sur GitLab un projet vide nommé `simpa`, sans README initial.
-2. Initialiser ce dossier comme dépôt Git et lui associer l’adresse du projet GitLab.
-3. Envoyer la branche principale sur GitLab.
-4. Ouvrir **Build > Pipelines** pour suivre la première publication.
-5. Une fois la pipeline terminée, récupérer l’adresse dans **Deploy > Pages**.
-
-Les publications suivantes seront automatiques après chaque envoi sur la branche principale.
+Suivre une publication dans l’onglet **Actions** du dépôt ; l’adresse du site figure dans **Settings > Pages**.

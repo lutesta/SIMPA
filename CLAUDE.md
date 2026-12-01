@@ -58,7 +58,7 @@ Version Streamlit autonome qui ne couvre que les simulations 01 et 02. Ne pas la
 
 ## Publication
 
-GitHub Pages via `.github/workflows/deploy.yml` à chaque envoi sur `main`. `.gitlab-ci.yml` et la section GitLab du README sont des restes de l’ancienne publication. Ne jamais commiter ni pousser sans demande.
+GitHub Pages via `.github/workflows/deploy.yml` à chaque envoi sur `main`. Ne jamais commiter ni pousser sans demande.
 
 ## Rendu des notations dans l’interface
 

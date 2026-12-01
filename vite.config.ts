@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  // Les ressources restent valides sur un domaine GitLab unique comme sous /simpa/.
+  // Chemins relatifs : les ressources restent valides sous un sous-chemin comme /simpa/ (GitHub Pages).
   base: "./",
 });
