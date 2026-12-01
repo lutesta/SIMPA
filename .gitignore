@@ -4,3 +4,6 @@ dist/
 .pnpm-home/
 .pnpm-store/
 *.log
+
+# Réglages Claude propres à chaque poste
+.claude/settings.local.json

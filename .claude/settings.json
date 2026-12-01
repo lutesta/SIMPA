@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm test)",
+      "Bash(pnpm test *)",
+      "Bash(pnpm exec vitest *)",
+      "Bash(pnpm exec tsc --noEmit)",
+      "Bash(pnpm build)",
+      "Bash(pnpm dev *)",
+      "Bash(pnpm preview *)",
+      "Bash(git status *)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git diff)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(python/.venv/bin/pytest *)"
+    ],
+    "deny": [
+      "Read(./node_modules/**)",
+      "Read(./python/.venv/**)",
+      "Read(./dist/**)"
+    ]
+  }
+}
