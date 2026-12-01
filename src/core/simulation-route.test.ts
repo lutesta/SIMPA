@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { RELATIVE_MOTION_SCENARIOS } from "../simulations/relative-motion/model";
+import { OSCILLATOR_PRESETS } from "../simulations/oscillators/model";
+import { OSCILLATOR_TABS } from "../simulations/oscillators/explorer";
 import {
   COORDINATE_SYSTEM_IDS,
+  OSCILLATOR_EXAMPLE_IDS,
+  OSCILLATOR_TAB_IDS,
   RELATIVE_MOTION_SCENARIO_IDS,
   hashForView,
   routeFromHash,
@@ -11,11 +15,12 @@ import {
 } from "./simulation-route";
 
 describe("ancres d’URL des simulations", () => {
-  it("reconnaît les trois ancres utilisées par les QR codes du polycopié", () => {
+  it("reconnaît les ancres utilisées par les QR codes du polycopié", () => {
     expect(viewFromHash("#kinematics")).toBe("kinematics");
     expect(viewFromHash("#coordinates")).toBe("coordinates");
     expect(viewFromHash("#relative-motion")).toBe("relative-motion");
     expect(routeFromHash("#relative-motion")).toEqual({ view: "relative-motion", subview: null });
+    expect(routeFromHash("#oscillators")).toEqual({ view: "oscillators", subview: null });
   });
 
   it("tolère l’absence de # et les majuscules", () => {
@@ -65,6 +70,18 @@ describe("sous-ancres des onglets et des scénarios", () => {
 
   it("couvre exactement les scénarios du modèle de mouvement relatif", () => {
     expect([...RELATIVE_MOTION_SCENARIO_IDS].sort()).toEqual(RELATIVE_MOTION_SCENARIOS.map((scenario) => scenario.id).sort());
+  });
+
+  it("ouvre un onglet ou un exemple de l’oscillateur", () => {
+    expect(routeFromHash("#oscillators-damped")).toEqual({ view: "oscillators", subview: "damped" });
+    expect(routeFromHash("#oscillators-swing")).toEqual({ view: "oscillators", subview: "swing" });
+    expect(routeFromHash("#oscillators-undamped-resonance")).toEqual({ view: "oscillators", subview: "undamped-resonance" });
+    expect(routeFromHash("#oscillators-polar")).toBeNull();
+  });
+
+  it("couvre exactement les onglets et les exemples de l’oscillateur", () => {
+    expect([...OSCILLATOR_TAB_IDS]).toEqual([...OSCILLATOR_TABS]);
+    expect([...OSCILLATOR_EXAMPLE_IDS].sort()).toEqual(OSCILLATOR_PRESETS.map((preset) => preset.id).sort());
   });
 
   it("conserve la liste des onglets de coordonnées imprimée dans le polycopié", () => {

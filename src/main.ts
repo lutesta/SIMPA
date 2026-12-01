@@ -4,6 +4,7 @@ import { registerWebMcpTools } from "./core/webmcp";
 import { DEFAULT_SIMULATION_VIEW, hashForView, routeFromHash, type SimulationRoute, type SimulationView } from "./core/simulation-route";
 import { coordinateExplorerMarkup, initCoordinateExplorer } from "./simulations/coordinates/explorer";
 import { initRelativeMotion, relativeMotionMarkup } from "./simulations/relative-motion/explorer";
+import { initOscillators, oscillatorsMarkup } from "./simulations/oscillators/explorer";
 import {
   compileAccelerationExpression,
   deriveKinematicsEquations,
@@ -55,6 +56,7 @@ app.innerHTML = `
         <button id="show-kinematics" type="button" aria-pressed="true"><small>01</small><span>Cinématique 1D</span></button>
         <button id="show-coordinates" type="button" aria-pressed="false"><small>02</small><span>Systèmes de coordonnées</span></button>
         <button id="show-relative-motion" type="button" aria-pressed="false"><small>03</small><span>Mouvement relatif</span></button>
+        <button id="show-oscillators" type="button" aria-pressed="false"><small>04</small><span>Oscillateurs</span></button>
       </div>
     </nav>
   <main id="kinematics-view" class="shell">
@@ -169,6 +171,7 @@ app.innerHTML = `
   </main>
   ${coordinateExplorerMarkup()}
   ${relativeMotionMarkup()}
+  ${oscillatorsMarkup()}
   </div>
 `;
 
@@ -181,9 +184,11 @@ const requiredElement = <T extends Element>(selector: string): T => {
 const kinematicsView = requiredElement<HTMLElement>("#kinematics-view");
 const coordinatesView = requiredElement<HTMLElement>("#coordinates-view");
 const relativeMotionView = requiredElement<HTMLElement>("#relative-motion-view");
+const oscillatorsView = requiredElement<HTMLElement>("#oscillators-view");
 const showKinematicsButton = requiredElement<HTMLButtonElement>("#show-kinematics");
 const showCoordinatesButton = requiredElement<HTMLButtonElement>("#show-coordinates");
 const showRelativeMotionButton = requiredElement<HTMLButtonElement>("#show-relative-motion");
+const showOscillatorsButton = requiredElement<HTMLButtonElement>("#show-oscillators");
 // Changer d’onglet ou de scénario met à jour la sous-ancre (#coordinates-polar…) si la vue est affichée.
 const replaceHash = (view: SimulationView, subview: string | null): void => {
   const hash = hashForView(view, subview);
@@ -192,23 +197,31 @@ const replaceHash = (view: SimulationView, subview: string | null): void => {
 const relativeMotionController = initRelativeMotion(relativeMotionView, {
   onScenarioChange: (id) => { if (!relativeMotionView.hidden) replaceHash("relative-motion", id); },
 });
+const oscillatorsController = initOscillators(oscillatorsView, {
+  onSubviewChange: (id) => { if (!oscillatorsView.hidden) replaceHash("oscillators", id); },
+});
 
 function showSimulation(view: SimulationView): void {
   const showsKinematics = view === "kinematics";
   const showsCoordinates = view === "coordinates";
   const showsRelativeMotion = view === "relative-motion";
+  const showsOscillators = view === "oscillators";
   kinematicsView.hidden = !showsKinematics;
   coordinatesView.hidden = !showsCoordinates;
   relativeMotionView.hidden = !showsRelativeMotion;
+  oscillatorsView.hidden = !showsOscillators;
   showKinematicsButton.setAttribute("aria-pressed", String(showsKinematics));
   showCoordinatesButton.setAttribute("aria-pressed", String(showsCoordinates));
   showRelativeMotionButton.setAttribute("aria-pressed", String(showsRelativeMotion));
+  showOscillatorsButton.setAttribute("aria-pressed", String(showsOscillators));
   if (!showsKinematics) {
     clock?.pause();
     syncPlayButton?.();
   }
   if (!showsRelativeMotion) relativeMotionController.pause();
   else relativeMotionController.resize();
+  if (!showsOscillators) oscillatorsController.pause();
+  else oscillatorsController.resize();
   window.requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
 }
 
@@ -216,6 +229,7 @@ function showSimulation(view: SimulationView): void {
 function currentSubview(view: SimulationView): string | null {
   if (view === "coordinates") return coordinateController.activeSystem();
   if (view === "relative-motion") return relativeMotionController.activeScenario();
+  if (view === "oscillators") return oscillatorsController.activeSubview();
   return null;
 }
 
@@ -228,12 +242,14 @@ function selectSimulation(view: SimulationView): void {
 function applyRoute(route: SimulationRoute): void {
   if (route.subview && route.view === "coordinates") coordinateController.selectSystem(route.subview);
   if (route.subview && route.view === "relative-motion") relativeMotionController.selectScenario(route.subview);
+  if (route.subview && route.view === "oscillators") oscillatorsController.selectSubview(route.subview);
   showSimulation(route.view);
 }
 
 showKinematicsButton.addEventListener("click", () => selectSimulation("kinematics"));
 showCoordinatesButton.addEventListener("click", () => selectSimulation("coordinates"));
 showRelativeMotionButton.addEventListener("click", () => selectSimulation("relative-motion"));
+showOscillatorsButton.addEventListener("click", () => selectSimulation("oscillators"));
 const coordinateController = initCoordinateExplorer(coordinatesView, {
   onSystemChange: (id) => { if (!coordinatesView.hidden) replaceHash("coordinates", id); },
 });

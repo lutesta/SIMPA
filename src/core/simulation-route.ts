@@ -1,7 +1,7 @@
 // Ancres d’URL qui sélectionnent une simulation (https://…/SIMPA/#coordinates)
 // et, le cas échéant, un onglet ou un scénario (https://…/SIMPA/#coordinates-polar).
 // Ces noms sont imprimés dans les QR codes du polycopié : ne jamais les renommer ni les supprimer.
-export const SIMULATION_VIEWS = ["kinematics", "coordinates", "relative-motion"] as const;
+export const SIMULATION_VIEWS = ["kinematics", "coordinates", "relative-motion", "oscillators"] as const;
 
 export type SimulationView = (typeof SIMULATION_VIEWS)[number];
 
@@ -20,11 +20,24 @@ export const RELATIVE_MOTION_SCENARIO_IDS = [
   "general-motion",
 ] as const;
 
+/**
+ * Onglets de l’oscillateur, puis exemples du cours (sous-ancres `#oscillators-<id>`).
+ * Les ids d’exemples sont ceux de `OSCILLATOR_PRESETS` et ouvrent l’onglet « Exemples du cours ».
+ */
+export const OSCILLATOR_TAB_IDS = ["free", "damped", "forced", "examples"] as const;
+export const OSCILLATOR_EXAMPLE_IDS = [
+  "door-closer",
+  "swing",
+  "amplitude-vs-absorption",
+  "undamped-resonance",
+] as const;
+
 /** Sous-vues (onglets, scénarios) accessibles par une ancre `#<vue>-<id>`. */
 export const SIMULATION_SUBVIEWS: Record<SimulationView, readonly string[]> = {
   kinematics: [],
   coordinates: COORDINATE_SYSTEM_IDS,
   "relative-motion": RELATIVE_MOTION_SCENARIO_IDS,
+  oscillators: [...OSCILLATOR_TAB_IDS, ...OSCILLATOR_EXAMPLE_IDS],
 };
 
 export interface SimulationRoute {
