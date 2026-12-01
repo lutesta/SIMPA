@@ -1,5 +1,7 @@
 export type AccelerationFunction = (time: number) => number;
 
+// Fragments HTML (exposants non entiers en <sup>). Ils ne contiennent que des nombres, t et des noms de
+// fonctions issus de l’analyse syntaxique, jamais le texte brut saisi : on peut les insérer avec innerHTML.
 export interface SymbolicKinematicsEquations {
   acceleration: string;
   velocity: string;
@@ -451,8 +453,25 @@ function integrateExpression(node: ExpressionNode): ExpressionNode | null {
 }
 
 function formatNumber(value: number): string {
-  const normalized = Math.abs(value) < 1e-12 ? 0 : Number(value.toPrecision(7));
+  // Quatre chiffres significatifs suffisent à l’affichage (0.2666667 → 0.2667).
+  const normalized = Math.abs(value) < 1e-12 ? 0 : Number(value.toPrecision(4));
   return String(normalized).replace("-", "−");
+}
+
+const SUPERSCRIPT_DIGITS: Record<string, string> = {
+  "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻",
+};
+
+// Exposant entier en exposants Unicode (t⁴), sinon fraction simple ou décimal dans un <sup> (t<sup>5/2</sup>).
+function formatExponent(exponent: number): string {
+  if (Number.isInteger(exponent)) return String(exponent).replace(/[-0-9]/g, (digit) => SUPERSCRIPT_DIGITS[digit] ?? digit);
+  for (let denominator = 2; denominator <= 6; denominator += 1) {
+    const numerator = exponent * denominator;
+    if (Math.abs(numerator - Math.round(numerator)) < 1e-9) {
+      return `<sup>${String(Math.round(numerator)).replace("-", "−")}/${denominator}</sup>`;
+    }
+  }
+  return `<sup>${formatNumber(exponent)}</sup>`;
 }
 
 function precedence(node: ExpressionNode): number {
@@ -512,7 +531,8 @@ function formatExpression(node: ExpressionNode, parentPrecedence = 0): string {
     const left = formatExpression(simplified.left, 2);
     const right = formatExpression(simplified.right, 2);
     const compact = simplified.left.kind === "number" || simplified.left.kind === "constant";
-    const text = `${left}${compact ? "" : " · "}${right}`;
+    const separator = !compact ? " · " : simplify(simplified.right).kind === "function" ? " " : "";
+    const text = `${left}${separator}${right}`;
     return parentPrecedence > 2 ? `(${text})` : text;
   }
 
@@ -522,7 +542,7 @@ function formatExpression(node: ExpressionNode, parentPrecedence = 0): string {
   }
 
   const exponent = simplified.right.kind === "number" ? simplified.right.value : null;
-  const exponentText = exponent === 2 ? "²" : exponent === 3 ? "³" : `^${formatExpression(simplified.right, 4)}`;
+  const exponentText = exponent !== null ? formatExponent(exponent) : `<sup>${formatExpression(simplified.right)}</sup>`;
   const text = `${formatExpression(simplified.left, 4)}${exponentText}`;
   return parentPrecedence > 4 ? `(${text})` : text;
 }

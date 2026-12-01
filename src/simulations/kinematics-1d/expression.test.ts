@@ -25,9 +25,9 @@ describe("expressions d’accélération", () => {
 
   it("déduit les équations explicites pour une accélération sinusoïdale", () => {
     expect(deriveKinematicsEquations("2*sin(t)", -4, 3)).toEqual({
-      acceleration: "a(t) = 2sin(t)",
-      velocity: "v(t) = 5 − 2cos(t)",
-      position: "x(t) = −4 + 5t − 2sin(t)",
+      acceleration: "a(t) = 2 sin(t)",
+      velocity: "v(t) = 5 − 2 cos(t)",
+      position: "x(t) = −4 + 5t − 2 sin(t)",
     });
   });
 
@@ -36,5 +36,10 @@ describe("expressions d’accélération", () => {
     expect(equations?.acceleration).toBe("a(t) = 1 − 0.3t");
     expect(equations?.velocity).toBe("v(t) = −1 + t − 0.15t²");
     expect(equations?.position).toBe("x(t) = 2 − t + 0.5t² − 0.05t³");
+  });
+
+  it("écrit les puissances en exposant et limite les décimales", () => {
+    expect(deriveKinematicsEquations("0.15*t^2", -4, 3)?.position).toBe("x(t) = −4 + 3t + 0.0125t⁴");
+    expect(deriveKinematicsEquations("sqrt(t)", -4, 3)?.position).toBe("x(t) = −4 + 3t + 0.2667t<sup>5/2</sup>");
   });
 });

@@ -139,8 +139,11 @@ export class LineChart {
 
   private compact(value: number): string {
     const magnitude = Math.abs(value);
-    if (magnitude >= 100) return value.toFixed(0);
-    if (magnitude >= 10) return value.toFixed(1);
-    return value.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+    const text = magnitude >= 100
+      ? value.toFixed(0)
+      : magnitude >= 10
+        ? value.toFixed(1)
+        : value.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+    return text === "-0" ? "0" : text.replace("-", "−");
   }
 }

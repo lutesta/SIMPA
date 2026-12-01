@@ -2,10 +2,11 @@
 
 **Simulations de Physique pour l’Apprentissage**
 
-Application pédagogique de mécanique destinée à un cours de première année. Elle contient deux simulations interactives :
+Application pédagogique de mécanique destinée à un cours de première année. Elle contient trois simulations interactives :
 
 - une cinématique rectiligne avec accélération constante ou fonction personnalisée du temps ;
-- un explorateur de systèmes de coordonnées cartésiennes, polaires, cylindriques, sphériques et de Frenet.
+- un explorateur de systèmes de coordonnées cartésiennes, polaires, cylindriques, sphériques et de Frenet ;
+- un laboratoire 2D du mouvement relatif comparant les référentiels `R` et `R′`, avec décomposition de l’accélération en accélération relative, translation de l’origine, rotation non uniforme, terme de Coriolis et entraînement centripète.
 
 ## Lancer le projet
 
@@ -46,7 +47,8 @@ src/
 ├── core/                         horloge d'animation et intégrations communes
 ├── simulations/
 │   ├── coordinates/              conversions, repère de Frenet et explorateur interactif
-│   └── kinematics-1d/            modèle physique, expressions et tests associés
+│   ├── kinematics-1d/            modèle physique, expressions et tests associés
+│   └── relative-motion/          scénarios, moteur des référentiels mobiles et double vue 2D
 ├── ui/                           rendus Canvas réutilisables
 ├── main.ts                       assemblage de l'interface
 └── styles.css                    identité visuelle et mise en page responsive

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatNumber,
+  signedTerm,
   sampleTrajectory,
   stateAt,
   stateFromTrajectory,
@@ -47,5 +49,23 @@ describe("cinématique 1D à accélération constante", () => {
     const state = stateFromTrajectory(samples, 2.55, (time) => 2 * time);
     expect(state.t).toBe(2.55);
     expect(state.a).toBeCloseTo(5.1, 12);
+  });
+});
+
+describe("affichage des nombres", () => {
+  it("conserve le signe des valeurs comprises entre −1 et 0", () => {
+    expect(formatNumber(-0.5)).toBe("−0.50");
+    expect(formatNumber(-0.4)).toBe("−0.40");
+    expect(formatNumber(-1.5)).toBe("−1.50");
+  });
+
+  it("n’affiche pas de zéro négatif", () => {
+    expect(formatNumber(-0.004)).toBe("0.00");
+    expect(formatNumber(-0)).toBe("0.00");
+  });
+
+  it("écrit les termes signés avec le signe moins typographique", () => {
+    expect(signedTerm(-0.5)).toBe("− 0.50");
+    expect(signedTerm(0.5)).toBe("+ 0.50");
   });
 });

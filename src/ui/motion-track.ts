@@ -127,6 +127,7 @@ export class MotionTrack {
 
   private compact(value: number): string {
     const digits = Math.abs(value) >= 100 ? 0 : Math.abs(value) >= 10 ? 1 : 2;
-    return value.toFixed(digits).replace(/\.0+$|(?<=\.[0-9])0+$/, "").replace("-0", "0");
+    const rounded = Math.abs(value) < 0.5 * 10 ** -digits ? 0 : value;
+    return rounded.toFixed(digits).replace(/\.0+$|(?<=\.[0-9])0+$/, "").replace("-", "−");
   }
 }

@@ -41,8 +41,9 @@ const unitVector = (index: string): string =>
 const vectorSymbol = (symbol: string): string =>
   symbol === "r₀" ? "r⃗₀" : `${symbol}⃗`;
 
+// Point(s) de dérivée combinants : la police des formules (DejaVu Sans) les centre sur chaque lettre.
 const timeDerivative = (symbol: string, order: 1 | 2 = 1): string =>
-  `${symbol}${order === 1 ? "̇" : "̈"}`;
+  `${symbol}${order === 1 ? "\u0307" : "\u0308"}`;
 
 const systems: CoordinateSystemDefinition[] = [
   {
@@ -73,7 +74,7 @@ const systems: CoordinateSystemDefinition[] = [
     description: "Le rayon ρ mesure la distance à l’origine et φ l’angle orienté depuis l’axe x dans le plan.",
     parameters: [
       { key: "rho", label: "Rayon", symbol: "ρ", unit: "m", min: 0, max: 5, step: 0.1 },
-      { key: "phi", label: "Angle", symbol: "φ", unit: "°", min: -180, max: 180, step: 1 },
+      { key: "phi", label: "Angle", symbol: "φ", unit: "°", min: 0, max: 360, step: 1 },
     ],
     defaults: { rho: 3.4, phi: 42 },
     equations: [
@@ -82,7 +83,7 @@ const systems: CoordinateSystemDefinition[] = [
       { quantity: "Accélération", expression: `${vectorSymbol("a")} = (${timeDerivative("ρ", 2)} − ρ ${timeDerivative("φ")}²) ${unitVector("ρ")} + (ρ ${timeDerivative("φ", 2)} + 2 ${timeDerivative("ρ")} ${timeDerivative("φ")}) ${unitVector("φ")}` },
     ],
     basis: [`${unitVector("ρ")} : direction radiale`, `${unitVector("φ")} : sens d’augmentation de φ`],
-    observation: "Faites varier φ : contrairement à la base cartésienne, les directions radiale et orthoradiale tournent avec le point.",
+    observation: "Faites varier φ : contrairement à la base cartésienne, les directions radiale et tangentielle tournent avec le point.",
   },
   {
     id: "cylindrical",
@@ -92,7 +93,7 @@ const systems: CoordinateSystemDefinition[] = [
     description: "Le couple (ρ, φ) repère la projection sur le plan xy, tandis que z mesure la hauteur sur l’axe vertical.",
     parameters: [
       { key: "rho", label: "Rayon cylindrique", symbol: "ρ", unit: "m", min: 0, max: 4, step: 0.1 },
-      { key: "phi", label: "Azimut", symbol: "φ", unit: "°", min: -180, max: 180, step: 1 },
+      { key: "phi", label: "Azimut", symbol: "φ", unit: "°", min: 0, max: 360, step: 1 },
       { key: "z", label: "Hauteur", symbol: "z", unit: "m", min: -4, max: 4, step: 0.1 },
     ],
     defaults: { rho: 3, phi: 48, z: 2.4 },
@@ -102,18 +103,18 @@ const systems: CoordinateSystemDefinition[] = [
       { quantity: "Accélération", expression: `${vectorSymbol("a")} = (${timeDerivative("ρ", 2)} − ρ ${timeDerivative("φ")}²) ${unitVector("ρ")}<span class="equation-line">+ (ρ ${timeDerivative("φ", 2)} + 2 ${timeDerivative("ρ")} ${timeDerivative("φ")}) ${unitVector("φ")} + ${timeDerivative("z", 2)} ${unitVector("z")}</span>` },
     ],
     basis: [`${unitVector("ρ")} : radiale dans xy`, `${unitVector("φ")} : tangente au cercle`, `${unitVector("z")} : verticale fixe`],
-    observation: "La coordonnée z est indépendante de la rotation autour de l’axe; ρ reste la distance à cet axe.",
+    observation: "La coordonnée z est indépendante de la rotation autour de l’axe ; ρ reste la distance à cet axe.",
   },
   {
     id: "spherical",
     shortLabel: "Sphériques",
     title: "Coordonnées sphériques",
     subtitle: "Une distance, un angle polaire et un azimut",
-    description: "Ici θ est mesuré depuis l’axe z et φ dans le plan xy depuis l’axe x — la convention est explicitement fixée.",
+    description: "L’angle polaire θ ∈ [0°, 180°] est mesuré depuis l’axe z, l’azimut φ ∈ [0°, 360°[ dans le plan xy depuis l’axe x.",
     parameters: [
       { key: "r", label: "Rayon", symbol: "r", unit: "m", min: 0, max: 5, step: 0.1 },
       { key: "theta", label: "Angle polaire", symbol: "θ", unit: "°", min: 0, max: 180, step: 1 },
-      { key: "phi", label: "Azimut", symbol: "φ", unit: "°", min: -180, max: 180, step: 1 },
+      { key: "phi", label: "Azimut", symbol: "φ", unit: "°", min: 0, max: 360, step: 1 },
     ],
     defaults: { r: 4, theta: 58, phi: 38 },
     equations: [
@@ -136,10 +137,10 @@ const systems: CoordinateSystemDefinition[] = [
     defaults: { s: 5.2 },
     equations: [
       { quantity: "Position", expression: `${vectorSymbol("r")} = ${vectorSymbol("r₀")}(s)` },
-      { quantity: "Vitesse", expression: `${vectorSymbol("v")} = v ${unitVector("t")}` },
-      { quantity: "Accélération", expression: `${vectorSymbol("a")} = ${timeDerivative("v")} ${unitVector("t")} + (v²/R) ${unitVector("n")}` },
+      { quantity: "Vitesse", expression: `${vectorSymbol("v")} = v ${unitVector("τ")}` },
+      { quantity: "Accélération", expression: `${vectorSymbol("a")} = ${timeDerivative("v")} ${unitVector("τ")} + (v²/R) ${unitVector("n")}` },
     ],
-    basis: [`${unitVector("t")} : vecteur tangent unitaire`, `${unitVector("n")} : vecteur normal principal`],
+    basis: [`${unitVector("τ")} : vecteur tangent unitaire`, `${unitVector("n")} : vecteur normal principal`],
     observation: "Parcourez la courbe avec s : les deux vecteurs de base tournent et se déplacent avec le point de référence.",
   },
 ];
@@ -159,7 +160,7 @@ export function coordinateExplorerMarkup(): string {
             <p class="eyebrow">Géométrie interactive</p>
             <h1>Systèmes de coordonnées</h1>
           </div>
-          <p class="heading__intro">Manipulez un même point de vue géométrique et observez comment coordonnées, base locale et élément de volume changent.</p>
+          <p class="heading__intro">Manipulez un même point de vue géométrique et observez comment coordonnées et base locale changent.</p>
         </div>
       </header>
 
@@ -431,7 +432,7 @@ class CoordinateCanvas {
     const projectedLabel = this.project(labelPoint);
     const ctx = this.context;
     ctx.save();
-    ctx.font = "italic 700 14px Georgia, serif";
+    ctx.font = "italic 700 14px \"SIMPA Formules\", \"DejaVu Sans\", Georgia, serif";
     ctx.lineWidth = 4;
     ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
     ctx.strokeText(label, projectedLabel.x, projectedLabel.y);
@@ -686,7 +687,7 @@ class CoordinateCanvas {
       basis.first,
       basis.second,
       basis.third,
-      ["êₓ", "êᵧ", "ê𝓏"],
+      ["êx", "êy", "êz"],
     );
     this.drawPoint(point);
   }
@@ -758,7 +759,7 @@ class CoordinateCanvas {
       basis.first,
       basis.second,
       basis.third,
-      ["êρ", "êφ", "ê𝓏"],
+      ["êρ", "êφ", "êz"],
     );
     this.drawPoint(point);
   }
@@ -835,8 +836,8 @@ class CoordinateCanvas {
       y: frame.curvePoint.y + direction.y * length,
       z: frame.curvePoint.z + direction.z * length,
     });
-    this.arrow3d(frame.curvePoint, end(frame.tangent, 1.5), "#ff0000", "êₜ");
-    this.arrow3d(frame.curvePoint, end(frame.normal, 1.5), "#00a79f", "êₙ");
+    this.arrow3d(frame.curvePoint, end(frame.tangent, 1.5), "#ff0000", "êτ");
+    this.arrow3d(frame.curvePoint, end(frame.normal, 1.5), "#00a79f", "ên");
     this.drawPoint(frame.curvePoint, "P");
   }
 }

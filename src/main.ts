@@ -2,6 +2,7 @@ import "./styles.css";
 import { AnimationClock } from "./core/animation-clock";
 import { registerWebMcpTools } from "./core/webmcp";
 import { coordinateExplorerMarkup, initCoordinateExplorer } from "./simulations/coordinates/explorer";
+import { initRelativeMotion, relativeMotionMarkup } from "./simulations/relative-motion/explorer";
 import {
   compileAccelerationExpression,
   deriveKinematicsEquations,
@@ -52,6 +53,7 @@ app.innerHTML = `
       <div class="simulation-switcher__options" role="group" aria-label="Simulations disponibles">
         <button id="show-kinematics" type="button" aria-pressed="true"><small>01</small><span>Cinématique 1D</span></button>
         <button id="show-coordinates" type="button" aria-pressed="false"><small>02</small><span>Systèmes de coordonnées</span></button>
+        <button id="show-relative-motion" type="button" aria-pressed="false"><small>03</small><span>Mouvement relatif</span></button>
       </div>
     </nav>
   <main id="kinematics-view" class="shell">
@@ -165,6 +167,7 @@ app.innerHTML = `
     </div>
   </main>
   ${coordinateExplorerMarkup()}
+  ${relativeMotionMarkup()}
   </div>
 `;
 
@@ -176,25 +179,37 @@ const requiredElement = <T extends Element>(selector: string): T => {
 
 const kinematicsView = requiredElement<HTMLElement>("#kinematics-view");
 const coordinatesView = requiredElement<HTMLElement>("#coordinates-view");
+const relativeMotionView = requiredElement<HTMLElement>("#relative-motion-view");
 const showKinematicsButton = requiredElement<HTMLButtonElement>("#show-kinematics");
 const showCoordinatesButton = requiredElement<HTMLButtonElement>("#show-coordinates");
+const showRelativeMotionButton = requiredElement<HTMLButtonElement>("#show-relative-motion");
+const relativeMotionController = initRelativeMotion(relativeMotionView);
 
-function showSimulation(view: "kinematics" | "coordinates"): void {
+function showSimulation(view: "kinematics" | "coordinates" | "relative-motion"): void {
   const showsKinematics = view === "kinematics";
+  const showsCoordinates = view === "coordinates";
+  const showsRelativeMotion = view === "relative-motion";
   kinematicsView.hidden = !showsKinematics;
-  coordinatesView.hidden = showsKinematics;
+  coordinatesView.hidden = !showsCoordinates;
+  relativeMotionView.hidden = !showsRelativeMotion;
   showKinematicsButton.setAttribute("aria-pressed", String(showsKinematics));
-  showCoordinatesButton.setAttribute("aria-pressed", String(!showsKinematics));
+  showCoordinatesButton.setAttribute("aria-pressed", String(showsCoordinates));
+  showRelativeMotionButton.setAttribute("aria-pressed", String(showsRelativeMotion));
   if (!showsKinematics) {
     clock?.pause();
     syncPlayButton?.();
   }
+  if (!showsRelativeMotion) relativeMotionController.pause();
+  else relativeMotionController.resize();
   window.requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
 }
 
 showKinematicsButton.addEventListener("click", () => showSimulation("kinematics"));
 showCoordinatesButton.addEventListener("click", () => showSimulation("coordinates"));
+showRelativeMotionButton.addEventListener("click", () => showSimulation("relative-motion"));
 initCoordinateExplorer(coordinatesView);
+// Les canevas dessinent les symboles avec la police des formules : on les redessine une fois celle-ci chargée.
+void document.fonts?.ready.then(() => window.dispatchEvent(new Event("resize")));
 
 let parameters: KinematicsParameters = { ...DEFAULT_PARAMETERS };
 let accelerationMode: AccelerationMode = "constant";
@@ -396,9 +411,9 @@ function render(): void {
     equationADetail.textContent = `a(t) = ${formatNumber(parameters.a)} m/s²`;
   } else {
     if (customEquations) {
-      equationX.textContent = customEquations.position;
-      equationV.textContent = customEquations.velocity;
-      equationA.textContent = customEquations.acceleration;
+      equationX.innerHTML = customEquations.position;
+      equationV.innerHTML = customEquations.velocity;
+      equationA.innerHTML = customEquations.acceleration;
       equationXDetail.textContent = `À t = ${formatNumber(state.t)} s : x = ${formatNumber(state.x)} m`;
       equationVDetail.textContent = `À t = ${formatNumber(state.t)} s : v = ${formatNumber(state.v)} m/s`;
       equationADetail.textContent = `À t = ${formatNumber(state.t)} s : a = ${formatNumber(state.a)} m/s²`;

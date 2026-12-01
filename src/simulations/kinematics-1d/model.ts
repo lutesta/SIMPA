@@ -116,7 +116,8 @@ export function stateFromTrajectory(
 
 export function formatNumber(value: number, digits = 2): string {
   const rounded = Math.abs(value) < 0.5 * 10 ** -digits ? 0 : value;
-  return rounded.toFixed(digits).replace("-0.", "0.");
+  // Signe moins typographique ; une valeur arrondie à zéro ne garde pas de signe.
+  return rounded.toFixed(digits).replace("-", "−");
 }
 
 export function signedTerm(value: number, digits = 2): string {
