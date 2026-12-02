@@ -125,3 +125,61 @@ export function cross(left: Vector3, right: Vector3): Vector3 {
 export function magnitude(vector: Vector3): number {
   return Math.hypot(vector.x, vector.y, vector.z);
 }
+
+export type VolumeElementSystem = "cartesian" | "polar" | "cylindrical" | "spherical";
+
+export interface VolumeElement {
+  /** Longueurs des arêtes de la cellule, le long de chaque vecteur de base (m). */
+  edges: number[];
+  /** dV (m³), ou dS (m²) en polaires. */
+  measure: number;
+}
+
+/**
+ * Élément de volume au point repéré par `values`, pour des accroissements `increments`
+ * des coordonnées (angles en degrés). Chaque arête vaut « facteur d’échelle × dq » :
+ * cartésiennes dx, dy, dz ; polaires dρ, ρ dφ ; cylindriques dρ, ρ dφ, dz ;
+ * sphériques dr, r dθ, r sin θ dφ.
+ */
+export function volumeElement(
+  system: VolumeElementSystem,
+  values: Record<string, number>,
+  increments: Record<string, number>,
+): VolumeElement {
+  const d = (key: string): number => increments[key] ?? 0;
+  const v = (key: string): number => values[key] ?? 0;
+  let edges: number[];
+  if (system === "cartesian") edges = [d("x"), d("y"), d("z")];
+  else if (system === "polar") edges = [d("rho"), v("rho") * degreesToRadians(d("phi"))];
+  else if (system === "cylindrical") edges = [d("rho"), v("rho") * degreesToRadians(d("phi")), d("z")];
+  else {
+    const r = v("r");
+    edges = [
+      d("r"),
+      r * degreesToRadians(d("theta")),
+      r * Math.sin(degreesToRadians(v("theta"))) * degreesToRadians(d("phi")),
+    ];
+  }
+  return { edges, measure: edges.reduce((product, edge) => product * edge, 1) };
+}
+
+/** Volume exact (aire exacte en polaires) de la cellule [q, q + dq] pour des accroissements finis. */
+export function exactCellMeasure(
+  system: VolumeElementSystem,
+  values: Record<string, number>,
+  increments: Record<string, number>,
+): number {
+  const d = (key: string): number => increments[key] ?? 0;
+  const v = (key: string): number => values[key] ?? 0;
+  if (system === "cartesian") return d("x") * d("y") * d("z");
+  const dPhi = degreesToRadians(d("phi"));
+  if (system === "polar" || system === "cylindrical") {
+    const rho = v("rho");
+    const ring = ((rho + d("rho")) ** 2 - rho ** 2) / 2 * dPhi;
+    return system === "polar" ? ring : ring * d("z");
+  }
+  const r = v("r");
+  const theta = degreesToRadians(v("theta"));
+  const dTheta = degreesToRadians(d("theta"));
+  return ((r + d("r")) ** 3 - r ** 3) / 3 * (Math.cos(theta) - Math.cos(theta + dTheta)) * dPhi;
+}

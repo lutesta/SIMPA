@@ -192,6 +192,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(255, 0, 0, 0
 .coordinate-readout { display: grid; grid-template-columns: 1fr 1fr; }
 .coordinate-readout > div { display: grid; gap: 5px; padding: 14px 18px; }
 .coordinate-readout > div + div { border-left: 1px solid var(--line); }
+.coordinate-readout > .coordinate-readout__element { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
+.coordinate-element-toggle { margin: 18px 0 0; }
 .coordinate-readout span { color: var(--muted); font-size: 0.67rem; }
 .coordinate-readout strong { color: var(--epfl-taupe); font-size: 0.83rem; font-variant-numeric: tabular-nums; }
 

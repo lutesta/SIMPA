@@ -7,6 +7,7 @@ import {
   polarToCartesian,
   sphericalBasis,
   sphericalToCartesian,
+  volumeElement,
   type Vector3,
 } from "./model";
 import type { COORDINATE_SYSTEM_IDS } from "../../core/simulation-route";
@@ -46,6 +47,20 @@ interface CoordinateSystemDefinition {
   equations: Array<{ quantity: "Position" | "Vitesse" | "Accélération"; expression: string }>;
   basis: string[];
   observation: string;
+  element: ElementDefinition;
+}
+
+/** Élément infinitésimal (volume, surface ou longueur) dessiné à partir de P. */
+interface ElementDefinition {
+  /** Nom affiché : « volume », « surface » ou « longueur ». */
+  kind: "volume" | "surface" | "longueur";
+  symbol: "dV" | "dS" | "ds";
+  formula: string;
+  /** Accroissements finis utilisés pour le dessin (m ou °), un par coordonnée. */
+  increments: Record<string, number>;
+  /** Étiquettes des arêtes issues de P, en texte brut pour le canevas. */
+  canvasLabels: string[];
+  observation: string;
 }
 
 const unitVector = (index: string): string =>
@@ -78,6 +93,14 @@ const systems: CoordinateSystemDefinition[] = [
     ],
     basis: [`${unitVector("x")} : direction x`, `${unitVector("y")} : direction y`, `${unitVector("z")} : direction z`],
     observation: "Déplacez chaque projection : les trois directions de base restent parallèles à elles-mêmes.",
+    element: {
+      kind: "volume",
+      symbol: "dV",
+      formula: "dV = dx dy dz",
+      increments: { x: 1, y: 1, z: 1 },
+      canvasLabels: ["dx", "dy", "dz"],
+      observation: "L’élément de volume est un cube de même taille partout : il ne dépend pas de la position de P.",
+    },
   },
   {
     id: "polar",
@@ -97,6 +120,14 @@ const systems: CoordinateSystemDefinition[] = [
     ],
     basis: [`${unitVector("ρ")} : direction radiale`, `${unitVector("φ")} : sens d’augmentation de φ`],
     observation: "Faites varier φ : contrairement à la base cartésienne, les directions radiale et tangentielle tournent avec le point.",
+    element: {
+      kind: "surface",
+      symbol: "dS",
+      formula: "dS = ρ dρ dφ",
+      increments: { rho: 1, phi: 20 },
+      canvasLabels: ["dρ", "ρ dφ"],
+      observation: "Augmentez ρ : à dφ fixé, l’arc ρ dφ s’allonge, donc l’élément de surface grandit loin de l’origine.",
+    },
   },
   {
     id: "cylindrical",
@@ -117,6 +148,14 @@ const systems: CoordinateSystemDefinition[] = [
     ],
     basis: [`${unitVector("ρ")} : radiale dans xy`, `${unitVector("φ")} : tangente au cercle`, `${unitVector("z")} : verticale fixe`],
     observation: "La coordonnée z est indépendante de la rotation autour de l’axe ; ρ reste la distance à cet axe.",
+    element: {
+      kind: "volume",
+      symbol: "dV",
+      formula: "dV = ρ dρ dφ dz",
+      increments: { rho: 1, phi: 20, z: 1 },
+      canvasLabels: ["dρ", "ρ dφ", "dz"],
+      observation: "Augmentez ρ : seule l’arête ρ dφ s’allonge ; z ne change pas la taille de l’élément.",
+    },
   },
   {
     id: "spherical",
@@ -137,6 +176,14 @@ const systems: CoordinateSystemDefinition[] = [
     ],
     basis: [`${unitVector("r")} : radiale`, `${unitVector("θ")} : direction polaire`, `${unitVector("φ")} : direction azimutale`],
     observation: "Comparez θ et φ : le premier incline le rayon depuis z, le second le fait tourner autour de z.",
+    element: {
+      kind: "volume",
+      symbol: "dV",
+      formula: "dV = r² sin θ dr dθ dφ",
+      increments: { r: 1, theta: 20, phi: 20 },
+      canvasLabels: ["dr", "r dθ", "r sinθ dφ"],
+      observation: "Approchez θ de 0° ou 180° : l’arête r sin θ dφ se réduit, et l’élément s’écrase près de l’axe z.",
+    },
   },
   {
     id: "frenet",
@@ -155,6 +202,14 @@ const systems: CoordinateSystemDefinition[] = [
     ],
     basis: [`${unitVector("τ")} : vecteur tangent unitaire`, `${unitVector("n")} : vecteur normal principal`],
     observation: "Parcourez la courbe avec s : les deux vecteurs de base tournent et se déplacent avec le point de référence.",
+    element: {
+      kind: "longueur",
+      symbol: "ds",
+      formula: "ds = v dt",
+      increments: { s: 1.2 },
+      canvasLabels: ["ds"],
+      observation: "Sur une courbe, l’élément utile est une longueur : ds mesure la distance parcourue le long de la trajectoire.",
+    },
   },
 ];
 
@@ -196,6 +251,7 @@ export function coordinateExplorerMarkup(): string {
             <div><strong id="coordinate-control-title">Coordonnées cartésiennes</strong><span id="coordinate-control-subtitle"></span></div>
           </div>
           <div id="coordinate-controls" class="parameter-controls coordinate-controls"></div>
+          <label class="math-toggle-line coordinate-element-toggle"><input id="coordinate-element-toggle" type="checkbox" /> <span id="coordinate-element-toggle-label">Afficher l’élément de volume dV</span></label>
           <div id="coordinate-vector-legend" class="coordinate-legend" aria-label="Code couleur des vecteurs de base"></div>
         </aside>
 
@@ -213,6 +269,7 @@ export function coordinateExplorerMarkup(): string {
             <div class="coordinate-readout" aria-live="polite" aria-atomic="true">
               <div><span>Coordonnées actives</span><strong id="coordinate-tuple"></strong></div>
               <div><span>Point cartésien correspondant</span><strong id="coordinate-cartesian"></strong></div>
+              <div id="coordinate-element-readout" class="coordinate-readout__element" hidden><span id="coordinate-element-caption"></span><strong id="coordinate-element-value"></strong></div>
             </div>
           </div>
 
@@ -262,6 +319,8 @@ function symbolFor(system: CoordinateSystemId): string {
   return "(x, y, z)";
 }
 
+const ELEMENT_LABEL_FONT = "italic 700 13px \"SIMPA Formules\", \"DejaVu Sans\", sans-serif";
+
 class CoordinateCanvas {
   private readonly context: CanvasRenderingContext2D;
   private width = 0;
@@ -273,6 +332,7 @@ class CoordinateCanvas {
   private zoom = 1;
   private currentSystem: CoordinateSystemId = "cartesian";
   private currentValues: Record<string, number> = {};
+  private showElement = false;
   private pointerId: number | null = null;
   private lastPointer = { x: 0, y: 0 };
 
@@ -318,9 +378,10 @@ class CoordinateCanvas {
     canvas.addEventListener("dblclick", () => this.resetView());
   }
 
-  render(system: CoordinateSystemId, values: Record<string, number>): void {
+  render(system: CoordinateSystemId, values: Record<string, number>, showElement = false): void {
     this.currentSystem = system;
     this.currentValues = values;
+    this.showElement = showElement;
     this.canvas.classList.toggle("is-planar", system === "polar");
     this.renderCurrent();
   }
@@ -506,6 +567,8 @@ class CoordinateCanvas {
     third: Vector3,
     labels: [string, string, string],
   ): void {
+    // Les arêtes de l’élément, aux couleurs de la base, prennent la place des vecteurs unitaires.
+    if (this.showElement) return;
     const length = 1.15;
     const end = (direction: Vector3): Vector3 => ({
       x: origin.x + direction.x * length,
@@ -523,6 +586,8 @@ class CoordinateCanvas {
     second: Vector3,
     labels: [string, string],
   ): void {
+    // Les arêtes de l’élément, aux couleurs de la base, prennent la place des vecteurs unitaires.
+    if (this.showElement) return;
     const length = 1.15;
     const end = (direction: Vector3): Vector3 => ({
       x: origin.x + direction.x * length,
@@ -682,6 +747,128 @@ class CoordinateCanvas {
     ctx.restore();
   }
 
+  private canvasLabel(text: string, at: Vector3, color: string): void {
+    this.screenLabel(text, this.project(at), color);
+  }
+
+  private screenLabel(text: string, projected: { x: number; y: number }, color: string): void {
+    const ctx = this.context;
+    ctx.save();
+    ctx.font = ELEMENT_LABEL_FONT;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.94)";
+    ctx.strokeText(text, projected.x, projected.y);
+    ctx.fillStyle = color;
+    ctx.fillText(text, projected.x, projected.y);
+    ctx.restore();
+  }
+
+  /**
+   * Dessine la cellule [q, q + dq] issue de P : chaque arête suit une ligne de coordonnée,
+   * d’où des faces courbes en coordonnées curvilignes.
+   */
+  private drawVolumeElement(map: (q: number[]) => Vector3, start: number[], deltas: number[], labels: string[]): void {
+    const dims = start.length;
+    const steps = 14;
+    const at = (bits: number[]): Vector3 => map(start.map((value, index) => value + (bits[index] ?? 0) * (deltas[index] ?? 0)));
+    const along = (axis: number, fixed: number[], from = 0, to = 1): Vector3[] =>
+      Array.from({ length: steps + 1 }, (_, index) => {
+        const bits = [...fixed];
+        bits[axis] = from + (to - from) * index / steps;
+        return at(bits);
+      });
+    const faceFill = "rgba(181, 31, 31, 0.10)";
+    const pairs: Array<[number, number, number | null]> = dims === 2
+      ? [[0, 1, null]]
+      : [[0, 1, 2], [1, 2, 0], [0, 2, 1]];
+    for (const [i, j, k] of pairs) {
+      for (const side of k === null ? [0] : [0, 1]) {
+        const base = Array.from({ length: dims }, () => 0);
+        if (k !== null) base[k] = side;
+        const bi = [...base]; bi[i] = 1;
+        const bj = [...base]; bj[j] = 1;
+        const loop = [
+          ...along(i, base),
+          ...along(j, bi),
+          ...along(i, bj, 1, 0),
+          ...along(j, base, 1, 0),
+        ];
+        this.fillPolygon3d(loop, faceFill, "transparent");
+      }
+    }
+    const corners = Array.from({ length: 2 ** dims }, (_, index) => Array.from({ length: dims }, (_, bit) => (index >> bit) & 1));
+    for (let axis = 0; axis < dims; axis += 1) {
+      for (const corner of corners.filter((bits) => bits[axis] === 0)) {
+        if (corner.every((bit) => bit === 0)) continue;
+        this.polyline3d(along(axis, corner), "rgba(181, 31, 31, 0.55)", 1.2);
+      }
+    }
+    const colors = ["#ff0000", "#00a79f", "#007480"];
+    const ctx = this.context;
+    ctx.save();
+    ctx.font = ELEMENT_LABEL_FONT;
+    const placed: Array<{ text: string; color: string; x: number; y: number; width: number }> = [];
+    for (let axis = 0; axis < dims; axis += 1) {
+      const edge = along(axis, Array.from({ length: dims }, () => 0));
+      const color = colors[axis] ?? "#413d3a";
+      this.polyline3d(edge, color, 3.2);
+      // Étiquette placée au-delà du bout de l’arête, dans son prolongement.
+      const text = labels[axis] ?? "";
+      const width = ctx.measureText(text).width;
+      const tail = this.project(edge[0] as Vector3);
+      const tip = this.project(edge[steps] as Vector3);
+      const direction = { x: tip.x - tail.x, y: tip.y - tail.y };
+      const length = Math.hypot(direction.x, direction.y) || 1;
+      const gap = 12 + width * 0.5 * Math.abs(direction.x) / length;
+      placed.push({ text, color, x: tip.x + direction.x / length * gap, y: tip.y + direction.y / length * gap, width });
+    }
+    ctx.restore();
+    // Deux arêtes presque parallèles à l’écran : on place leurs étiquettes côte à côte.
+    for (let i = 0; i < placed.length; i += 1) {
+      for (let j = i + 1; j < placed.length; j += 1) {
+        const a = placed[i];
+        const b = placed[j];
+        if (!a || !b) continue;
+        const minDx = (a.width + b.width) / 2 + 6;
+        if (Math.abs(a.y - b.y) >= 16 || Math.abs(a.x - b.x) >= minDx) continue;
+        const [left, right] = a.x <= b.x ? [a, b] : [b, a];
+        const middle = (left.x + right.x) / 2;
+        left.x = middle - minDx / 2;
+        right.x = middle + minDx / 2;
+      }
+    }
+    placed.forEach((label) => this.screenLabel(label.text, label, label.color));
+  }
+
+  private drawElementFor(system: CoordinateSystemId, values: Record<string, number>): void {
+    const definition = systemById.get(system);
+    if (!this.showElement || !definition) return;
+    const { increments, canvasLabels } = definition.element;
+    if (system === "frenet") {
+      const s = values.s ?? 0;
+      const ds = increments.s ?? 0;
+      const arc = Array.from({ length: 21 }, (_, index) => frenetFrame(s + ds * index / 20).curvePoint);
+      this.polyline3d(arc, "#ff0000", 5);
+      const middle = frenetFrame(s + ds / 2);
+      this.canvasLabel(canvasLabels[0] ?? "ds", {
+        x: middle.curvePoint.x - middle.normal.x * 0.45,
+        y: middle.curvePoint.y - middle.normal.y * 0.45,
+        z: middle.curvePoint.z - middle.normal.z * 0.45,
+      }, "#ff0000");
+      return;
+    }
+    const keys = definition.parameters.map((parameter) => parameter.key);
+    const map = (q: number[]): Vector3 => coordinatePoint(system, Object.fromEntries(keys.map((key, index) => [key, q[index] ?? 0])));
+    this.drawVolumeElement(
+      map,
+      keys.map((key) => values[key] ?? 0),
+      keys.map((key) => increments[key] ?? 0),
+      canvasLabels,
+    );
+  }
+
   private drawCartesian(values: Record<string, number>): void {
     const point = coordinatePoint("cartesian", values);
     this.drawCartesianCube(point);
@@ -694,6 +881,7 @@ class CoordinateCanvas {
     this.line3d(yPoint, xyPoint, "rgba(65, 61, 58, 0.38)", 1.2, [5, 5]);
     this.line3d(xyPoint, point, "#007480", 3);
     this.line3d({ x: 0, y: 0, z: 0 }, point, "#b51f1f", 2.2);
+    this.drawElementFor("cartesian", values);
     const basis = cartesianBasis();
     this.drawBasis3d(
       point,
@@ -731,6 +919,7 @@ class CoordinateCanvas {
       y: (arcRadius + 0.18) * Math.sin(angle / 2),
       z: 0,
     });
+    this.drawElementFor("polar", values);
     const basis = polarBasis(values.phi ?? 0);
     this.drawBasis2d(
       point,
@@ -766,6 +955,7 @@ class CoordinateCanvas {
       y: (arcRadius + 0.18) * Math.sin(phi / 2),
       z: 0,
     });
+    this.drawElementFor("cylindrical", values);
     const basis = cylindricalBasis(values.phi ?? 0);
     this.drawBasis3d(
       point,
@@ -826,6 +1016,7 @@ class CoordinateCanvas {
       y: 1.38 * Math.sin(theta / 2) * Math.sin(phi),
       z: 1.38 * Math.cos(theta / 2),
     });
+    this.drawElementFor("spherical", values);
     const basis = sphericalBasis(values.theta ?? 0, values.phi ?? 0);
     this.drawBasis3d(
       point,
@@ -843,6 +1034,7 @@ class CoordinateCanvas {
     const curve = Array.from({ length: 181 }, (_, index) => frenetFrame(index / 180 * 13).curvePoint);
     this.polyline3d(curve, "rgba(65, 61, 58, 0.42)", 2);
     this.drawTrajectoryStart();
+    this.drawElementFor("frenet", values);
     const frame = frenetFrame(values.s ?? 0);
     const end = (direction: Vector3, length: number): Vector3 => ({
       x: frame.curvePoint.x + direction.x * length,
@@ -863,6 +1055,7 @@ export function initCoordinateExplorer(root: HTMLElement, options: CoordinateExp
   };
   const values = Object.fromEntries(systems.map((system) => [system.id, { ...system.defaults }])) as Record<CoordinateSystemId, Record<string, number>>;
   let activeSystem: CoordinateSystemId = "cartesian";
+  const elementToggle = required<HTMLInputElement>("#coordinate-element-toggle");
   const canvas = new CoordinateCanvas(required<HTMLCanvasElement>("#coordinate-canvas"));
   const controls = required<HTMLDivElement>("#coordinate-controls");
 
@@ -871,9 +1064,24 @@ export function initCoordinateExplorer(root: HTMLElement, options: CoordinateExp
     if (!system) return;
     const currentValues = values[activeSystem];
     const point = coordinatePoint(activeSystem, currentValues);
-    canvas.render(activeSystem, currentValues);
+    canvas.render(activeSystem, currentValues, elementToggle.checked);
     required<HTMLElement>("#coordinate-tuple").textContent = tupleFor(activeSystem, currentValues);
     required<HTMLElement>("#coordinate-cartesian").textContent = `P(${formatValue(point.x)}, ${formatValue(point.y)}, ${formatValue(point.z)}) m`;
+    const readout = required<HTMLElement>("#coordinate-element-readout");
+    readout.hidden = !elementToggle.checked;
+    if (elementToggle.checked) {
+      const { element } = system;
+      const caption = system.parameters.map((parameter) =>
+        `d${parameter.symbol} = ${formatValue(element.increments[parameter.key] ?? 0)}${parameter.unit === "°" ? "°" : ` ${parameter.unit}`}`,
+      ).join(", ");
+      required<HTMLElement>("#coordinate-element-caption").textContent = `Élément de ${element.kind} dessiné, pour ${caption}`;
+      const unit = element.kind === "volume" ? "m³" : element.kind === "surface" ? "m²" : "m";
+      const measure = activeSystem === "frenet"
+        ? element.increments.s ?? 0
+        : volumeElement(activeSystem, currentValues, element.increments).measure;
+      const lhs = activeSystem === "frenet" ? element.symbol : element.formula.split(" = ")[1];
+      required<HTMLElement>("#coordinate-element-value").textContent = `${lhs} = ${formatValue(measure, 3)} ${unit}`;
+    }
   };
 
   const renderControls = () => {
@@ -931,19 +1139,26 @@ export function initCoordinateExplorer(root: HTMLElement, options: CoordinateExp
     required<HTMLButtonElement>("#coordinate-camera-reset").textContent = activeSystem === "polar"
       ? "Zoom initial"
       : "Vue initiale";
-    required<HTMLElement>("#coordinate-formulas").innerHTML = system.equations.map((equation) => `
+    const elementRow = elementToggle.checked
+      ? [{ quantity: `Élément de ${system.element.kind}`, expression: system.element.formula }]
+      : [];
+    required<HTMLElement>("#coordinate-formulas").innerHTML = [...system.equations, ...elementRow].map((equation) => `
       <div class="coordinate-equation-row">
         <span class="coordinate-equation-label">${equation.quantity}</span>
         <span class="coordinate-equation-expression">${equation.expression}</span>
       </div>
     `).join("");
+    required<HTMLElement>("#coordinate-element-toggle-label").textContent =
+      `Afficher l’élément de ${system.element.kind} ${system.element.symbol}`;
     required<HTMLElement>("#coordinate-basis").innerHTML = system.basis.map((item, index) => `<div><i class="basis-dot basis-dot--${index + 1}"></i><span>${item}</span></div>`).join("");
     required<HTMLElement>("#coordinate-vector-legend").innerHTML = system.basis.map((item, index) =>
       `<span><i class="axis-swatch axis-swatch--${index === 0 ? "x" : index === 1 ? "y" : "z"}"></i>${item.split(":")[0]?.trim() ?? item}</span>`,
     ).join("");
-    required<HTMLElement>("#coordinate-observation").textContent = activeSystem === "frenet"
-      ? `${system.observation} Pour la courbe affichée : κ = ${formatValue(frenetFrame(values.frenet.s ?? 0).curvature, 3)} m⁻¹.`
-      : system.observation;
+    required<HTMLElement>("#coordinate-observation").textContent = elementToggle.checked
+      ? system.element.observation
+      : activeSystem === "frenet"
+        ? `${system.observation} Pour la courbe affichée : κ = ${formatValue(frenetFrame(values.frenet.s ?? 0).curvature, 3)} m⁻¹.`
+        : system.observation;
     renderControls();
     renderCanvasAndValues();
   };
@@ -974,6 +1189,8 @@ export function initCoordinateExplorer(root: HTMLElement, options: CoordinateExp
     values[activeSystem] = { ...system.defaults };
     renderSystem();
   });
+
+  elementToggle.addEventListener("change", renderSystem);
 
   required<HTMLButtonElement>("#coordinate-camera-reset").addEventListener("click", () => {
     canvas.resetView();
