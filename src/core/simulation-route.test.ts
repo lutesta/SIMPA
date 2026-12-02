@@ -5,6 +5,7 @@ import { OSCILLATOR_TABS } from "../simulations/oscillators/explorer";
 import {
   COORDINATE_SYSTEM_IDS,
   DEFAULT_SIMULATION_VIEW,
+  MATH_TOOLS_TAB_IDS,
   OSCILLATOR_EXAMPLE_IDS,
   OSCILLATOR_TAB_IDS,
   RELATIVE_MOTION_SCENARIO_IDS,
@@ -88,6 +89,14 @@ describe("sous-ancres des onglets et des scénarios", () => {
   it("couvre exactement les onglets et les exemples de l’oscillateur", () => {
     expect([...OSCILLATOR_TAB_IDS]).toEqual([...OSCILLATOR_TABS]);
     expect([...OSCILLATOR_EXAMPLE_IDS].sort()).toEqual(OSCILLATOR_PRESETS.map((preset) => preset.id).sort());
+  });
+
+  it("ouvre un onglet des outils mathématiques", () => {
+    expect(routeFromHash("#math-tools")).toEqual({ view: "math-tools", subview: null });
+    expect(routeFromHash("#math-tools-trigonometry")).toEqual({ view: "math-tools", subview: "trigonometry" });
+    expect(routeFromHash("#math-tools-taylor")).toEqual({ view: "math-tools", subview: "taylor" });
+    expect(routeFromHash("#math-tools-polar")).toBeNull();
+    expect([...MATH_TOOLS_TAB_IDS]).toEqual(["trigonometry", "vectors", "calculus", "taylor"]);
   });
 
   it("conserve la liste des onglets de coordonnées imprimée dans le polycopié", () => {

@@ -6,6 +6,7 @@ import { homeMarkup } from "./home/home";
 import { coordinateExplorerMarkup, initCoordinateExplorer } from "./simulations/coordinates/explorer";
 import { initRelativeMotion, relativeMotionMarkup } from "./simulations/relative-motion/explorer";
 import { initOscillators, oscillatorsMarkup } from "./simulations/oscillators/explorer";
+import { initMathTools, mathToolsMarkup } from "./simulations/math-tools/explorer";
 import {
   compileAccelerationExpression,
   deriveKinematicsEquations,
@@ -54,6 +55,7 @@ app.innerHTML = `
     <nav class="simulation-switcher" aria-label="Choisir une simulation">
       <button id="show-home" class="simulation-switcher__brand" type="button" aria-label="SIMPA · Mécanique, page d’accueil"><span aria-hidden="true"></span><strong>SIMPA · MÉCANIQUE</strong></button>
       <div class="simulation-switcher__options" role="group" aria-label="Simulations disponibles">
+        <button id="show-math-tools" type="button" aria-pressed="false"><small>00</small><span>Outils mathématiques</span></button>
         <button id="show-kinematics" type="button" aria-pressed="false"><small>01</small><span>Cinématique 1D</span></button>
         <button id="show-coordinates" type="button" aria-pressed="false"><small>02</small><span>Systèmes de coordonnées</span></button>
         <button id="show-relative-motion" type="button" aria-pressed="false"><small>03</small><span>Mouvement relatif</span></button>
@@ -61,6 +63,7 @@ app.innerHTML = `
       </div>
     </nav>
   ${homeMarkup()}
+  ${mathToolsMarkup()}
   <main id="kinematics-view" class="shell" hidden>
     <header class="topbar">
       <div class="course-mark" aria-label="Simulations de mécanique">
@@ -185,10 +188,12 @@ const requiredElement = <T extends Element>(selector: string): T => {
 
 const homeView = requiredElement<HTMLElement>("#home-view");
 const showHomeButton = requiredElement<HTMLButtonElement>("#show-home");
+const mathToolsView = requiredElement<HTMLElement>("#math-tools-view");
 const kinematicsView = requiredElement<HTMLElement>("#kinematics-view");
 const coordinatesView = requiredElement<HTMLElement>("#coordinates-view");
 const relativeMotionView = requiredElement<HTMLElement>("#relative-motion-view");
 const oscillatorsView = requiredElement<HTMLElement>("#oscillators-view");
+const showMathToolsButton = requiredElement<HTMLButtonElement>("#show-math-tools");
 const showKinematicsButton = requiredElement<HTMLButtonElement>("#show-kinematics");
 const showCoordinatesButton = requiredElement<HTMLButtonElement>("#show-coordinates");
 const showRelativeMotionButton = requiredElement<HTMLButtonElement>("#show-relative-motion");
@@ -202,22 +207,28 @@ const replaceHash = (view: SimulationView, subview: string | null): void => {
 const relativeMotionController = initRelativeMotion(relativeMotionView, {
   onScenarioChange: (id) => { if (!relativeMotionView.hidden) replaceHash("relative-motion", id); },
 });
+const mathToolsController = initMathTools(mathToolsView, {
+  onSubviewChange: (id) => { if (!mathToolsView.hidden) replaceHash("math-tools", id); },
+});
 const oscillatorsController = initOscillators(oscillatorsView, {
   onSubviewChange: (id) => { if (!oscillatorsView.hidden) replaceHash("oscillators", id); },
 });
 
 function showSimulation(view: SimulationView): void {
   const showsHome = view === "home";
+  const showsMathTools = view === "math-tools";
   const showsKinematics = view === "kinematics";
   const showsCoordinates = view === "coordinates";
   const showsRelativeMotion = view === "relative-motion";
   const showsOscillators = view === "oscillators";
   homeView.hidden = !showsHome;
+  mathToolsView.hidden = !showsMathTools;
   kinematicsView.hidden = !showsKinematics;
   coordinatesView.hidden = !showsCoordinates;
   relativeMotionView.hidden = !showsRelativeMotion;
   oscillatorsView.hidden = !showsOscillators;
   showHomeButton.setAttribute("aria-current", String(showsHome));
+  showMathToolsButton.setAttribute("aria-pressed", String(showsMathTools));
   showKinematicsButton.setAttribute("aria-pressed", String(showsKinematics));
   showCoordinatesButton.setAttribute("aria-pressed", String(showsCoordinates));
   showRelativeMotionButton.setAttribute("aria-pressed", String(showsRelativeMotion));
@@ -226,6 +237,8 @@ function showSimulation(view: SimulationView): void {
     clock?.pause();
     syncPlayButton?.();
   }
+  if (!showsMathTools) mathToolsController.pause();
+  else mathToolsController.resize();
   if (!showsRelativeMotion) relativeMotionController.pause();
   else relativeMotionController.resize();
   if (!showsOscillators) oscillatorsController.pause();
@@ -236,6 +249,7 @@ function showSimulation(view: SimulationView): void {
 
 // Onglet ou scénario affiché dans une vue, pour écrire l’ancre complète.
 function currentSubview(view: SimulationView): string | null {
+  if (view === "math-tools") return mathToolsController.activeSubview();
   if (view === "coordinates") return coordinateController.activeSystem();
   if (view === "relative-motion") return relativeMotionController.activeScenario();
   if (view === "oscillators") return oscillatorsController.activeSubview();
@@ -249,6 +263,7 @@ function selectSimulation(view: SimulationView): void {
 }
 
 function applyRoute(route: SimulationRoute): void {
+  if (route.subview && route.view === "math-tools") mathToolsController.selectSubview(route.subview);
   if (route.subview && route.view === "coordinates") coordinateController.selectSystem(route.subview);
   if (route.subview && route.view === "relative-motion") relativeMotionController.selectScenario(route.subview);
   if (route.subview && route.view === "oscillators") oscillatorsController.selectSubview(route.subview);
@@ -256,6 +271,7 @@ function applyRoute(route: SimulationRoute): void {
 }
 
 showHomeButton.addEventListener("click", () => selectSimulation("home"));
+showMathToolsButton.addEventListener("click", () => selectSimulation("math-tools"));
 showKinematicsButton.addEventListener("click", () => selectSimulation("kinematics"));
 showCoordinatesButton.addEventListener("click", () => selectSimulation("coordinates"));
 showRelativeMotionButton.addEventListener("click", () => selectSimulation("relative-motion"));

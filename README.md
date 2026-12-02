@@ -2,8 +2,9 @@
 
 **Simulations de Physique pour l’Apprentissage**
 
-Application pédagogique de mécanique destinée à un cours de première année. Elle contient quatre simulations interactives :
+Application pédagogique de mécanique destinée à un cours de première année. Elle contient cinq simulations interactives :
 
+- des outils mathématiques en quatre onglets, qui suivent l’introduction du polycopié : trigonométrie (cercle trigonométrique, angles remarquables, identités), vecteurs (somme, produit scalaire et projection, produit vectoriel avec vue 3D), dérivées et intégrales (de la sécante à la tangente, sommes de rectangles et primitive) et développements limités (polynôme de Taylor d’ordre N autour d’un point x₀) ; on peut y saisir ses propres fonctions f(x) ;
 - une cinématique rectiligne avec accélération constante ou fonction personnalisée du temps ;
 - un explorateur de systèmes de coordonnées cartésiennes, polaires, cylindriques, sphériques et de Frenet ;
 - un laboratoire 2D du mouvement relatif comparant les référentiels `R` et `R′`, avec décomposition de l’accélération en accélération relative, translation de l’origine, rotation non uniforme, terme de Coriolis et entraînement centripète ;
@@ -30,6 +31,8 @@ Exemples :
 0.15*t^2
 ```
 
+Le même analyseur (`src/core/expression.ts`) sert aux fonctions `f(x)` des outils mathématiques, qui acceptent en plus `atan`, `asin` et `acos`. Les coefficients des développements limités y sont calculés exactement, par arithmétique des séries tronquées, et non par différences finies.
+
 Les constantes `pi` et `e`, les opérateurs `+`, `-`, `*`, `/`, `^` et les fonctions `sin`, `cos`, `tan`, `sqrt`, `abs`, `exp` et `ln` sont disponibles. La trajectoire est obtenue par intégration numérique de l'accélération choisie. Lorsque les primitives sont disponibles sous une forme élémentaire, le panneau **Relier aux équations** affiche directement les expressions correspondantes de `a(t)`, `v(t)` et `x(t)`, conditions initiales comprises.
 
 ## Vérifier
@@ -45,8 +48,9 @@ Les mêmes scripts restent utilisables avec `npm` si nécessaire.
 
 ```text
 src/
-├── core/                         horloge d'animation et intégrations communes
+├── core/                         horloge d'animation, ancres d’URL, analyseur d’expressions
 ├── simulations/
+│   ├── math-tools/               trigonométrie, vecteurs, dérivées et intégrales, développements limités
 │   ├── coordinates/              conversions, repère de Frenet et explorateur interactif
 │   ├── kinematics-1d/            modèle physique, expressions et tests associés
 │   ├── oscillators/              solution exacte de l’oscillateur libre, amorti et forcé, énergie et résonance

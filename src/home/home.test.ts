@@ -5,7 +5,7 @@ import { HOME_CARDS, homeMarkup } from "./home";
 describe("page d’accueil", () => {
   it("présente une carte par simulation, dans l’ordre du menu", () => {
     expect(HOME_CARDS.map((card) => card.view)).toEqual(SIMULATION_VIEWS.filter((view) => view !== "home"));
-    expect(HOME_CARDS.map((card) => card.number)).toEqual(["01", "02", "03", "04"]);
+    expect(HOME_CARDS.map((card) => card.number)).toEqual(["00", "01", "02", "03", "04"]);
   });
 
   it("propose un raccourci vers chaque onglet et chaque scénario", () => {

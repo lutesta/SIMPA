@@ -27,6 +27,24 @@ export interface HomeCard {
 const m = (symbol: string): string => `<em class="home-math">${symbol}</em>`;
 const ofT = (symbol: string): string => `${m(symbol)}(${m("t")})`;
 
+const mathToolsIllustration = `
+  <svg viewBox="0 0 220 120" aria-hidden="true" focusable="false">
+    <circle class="home-figure__disk" cx="58" cy="62" r="40" />
+    <path class="home-figure__axis" d="M12 62 H106 M58 114 V10 M122 100 H208 M128 114 V10" />
+    <path class="home-figure__axis-tip" d="M106 62 l-7 -3.5 v7 z M58 10 l-3.5 7 h7 z M208 100 l-7 -3.5 v7 z M128 10 l-3.5 7 h7 z" />
+    <path class="home-figure__arc" d="M72 62 A14 14 0 0 0 68.7 53" fill="none" />
+    <path class="home-figure__tangent" d="M88.6 36.3 V62" />
+    <path class="home-figure__vector home-figure__vector--teal" d="M58 62 H88.6" />
+    <path class="home-figure__vector home-figure__vector--canard" d="M58 62 L88.6 36.3" />
+    <circle class="home-figure__dot" cx="88.6" cy="36.3" r="4.5" />
+    <path class="home-figure__curve home-figure__curve--red home-figure__curve--thin" d="M130 96 C150 18 174 18 204 86" />
+    <path class="home-figure__tangent" d="M140 78 Q160 2 182 70" fill="none" />
+    <circle class="home-figure__dot" cx="161" cy="40" r="4" />
+    <text x="76" y="57">θ</text>
+    <text x="196" y="72">f</text>
+    <text x="180" y="62">P</text>
+  </svg>`;
+
 const kinematicsIllustration = `
   <svg viewBox="0 0 220 120" aria-hidden="true" focusable="false">
     <path class="home-figure__axis" d="M24 104 H206 M24 104 V12" />
@@ -85,6 +103,21 @@ const oscillatorsIllustration = `
   </svg>`;
 
 export const HOME_CARDS: HomeCard[] = [
+  {
+    view: "math-tools",
+    number: "00",
+    title: "Outils mathématiques",
+    chapter: "Introduction",
+    goal: "Revoir, en les manipulant, les outils utilisés tout le semestre. On peut y taper ses propres fonctions.",
+    topics: [],
+    shortcuts: [
+      { subview: "trigonometry", label: "Trigonométrie" },
+      { subview: "vectors", label: "Vecteurs" },
+      { subview: "calculus", label: "Dérivées et intégrales" },
+      { subview: "taylor", label: "Développements limités" },
+    ],
+    illustration: mathToolsIllustration,
+  },
   {
     view: "kinematics",
     number: "01",
