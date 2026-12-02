@@ -65,25 +65,30 @@ describe("systèmes de coordonnées", () => {
 
 });
 
+// Polycopié, chap. 1 « Cinématique du point matériel », paragraphes « Élément de volume » / « Élément de surface »
+// des sections Coordonnées cartésiennes, polaires, cylindriques et sphériques.
 describe("éléments de volume", () => {
   it("donne dV = dx dy dz en cartésiennes, quel que soit le point", () => {
+    // Section « Coordonnées cartésiennes » : dV = dx dy dz.
     const element = volumeElement("cartesian", { x: -3, y: 1, z: 2 }, { x: 0.1, y: 0.2, z: 0.5 });
     expect(element.measure).toBeCloseTo(0.01, 12);
   });
 
   it("calcule à la main dV = ρ dρ dφ dz et dV = r² sin θ dr dθ dφ", () => {
+    // Sections « Coordonnées cylindriques » et « Coordonnées sphériques » (formules encadrées).
     // ρ = 2 m, dρ = dz = 0,1 m, dφ = 90° : dV = 2 × 0,1 × (π/2) × 0,1 = 0,01π m³.
     const cylinder = volumeElement("cylindrical", { rho: 2, phi: 30, z: 1 }, { rho: 0.1, phi: 90, z: 0.1 });
     expect(cylinder.measure).toBeCloseTo(0.01 * Math.PI, 12);
     // r = 2 m, θ = 30°, dr = 0,1 m, dθ = dφ = 90° : dV = 4 × 0,5 × 0,1 × (π/2)² = 0,05π² m³.
     const sphere = volumeElement("spherical", { r: 2, theta: 30, phi: 10 }, { r: 0.1, theta: 90, phi: 90 });
     expect(sphere.measure).toBeCloseTo(0.05 * Math.PI ** 2, 12);
-    // Surface polaire : dS = ρ dρ dφ.
+    // Section « Coordonnées polaires » : dS = ρ dρ dφ.
     const polar = volumeElement("polar", { rho: 3, phi: 0 }, { rho: 0.2, phi: 60 });
     expect(polar.measure).toBeCloseTo(3 * 0.2 * Math.PI / 3, 12);
   });
 
   it("s’annule sur l’axe (ρ = 0) et aux pôles (θ = 0)", () => {
+    // Polycopié : l’élément « s’écrase près de l’axe z (θ → 0 ou π) ».
     expect(volumeElement("cylindrical", { rho: 0, phi: 40, z: 1 }, { rho: 0.1, phi: 10, z: 0.1 }).measure).toBe(0);
     expect(volumeElement("spherical", { r: 3, theta: 0, phi: 40 }, { r: 0.1, theta: 10, phi: 10 }).measure).toBe(0);
   });
@@ -108,6 +113,7 @@ describe("éléments de volume", () => {
   });
 
   it("retrouve le volume de la boule 4πR³/3 en sommant les cellules", () => {
+    // Section « Coordonnées sphériques » : ∫∫∫ r² sin θ dr dθ dφ = 4πR³/3.
     const radius = 1.5;
     const n = 60;
     let total = 0;
